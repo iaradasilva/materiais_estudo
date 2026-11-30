@@ -55,6 +55,7 @@
                     <li><a href="index.html?page=lesson3" id="link-lesson3">04. Visualização dos dados</a></li>
                     <li><a href="index.html?page=lesson4" id="link-lesson4">05. Dados de contagem</a></li>
                     <li><a href="index.html?page=lesson5" id="link-lesson5">06. Modelos de regressão</a></li>
+                    <li><a href="index.html?page=lesson5_1" id="link-lesson5_1">06.1. Projeto prático</a></li>
                 </ul>
             </div>
 
@@ -110,6 +111,12 @@
 
     <!-- Script de Carregamento Dinâmico -->
     <script>
+        const emConstrucaoHtml = `
+            <span class="badge badge-green">PROJETO PRÁTICO • 06.1</span>
+            <h1>06.1. Projeto prático</h1>
+            <p><strong>Em construção.</strong> Este material será liberado no dia do curso.</p>
+        `;
+
         async function loadLesson() {
             const urlParams = new URLSearchParams(window.location.search);
             const page = urlParams.get('page') || 'cronograma';
@@ -120,6 +127,11 @@
             if (activeLink) activeLink.classList.add('active');
 
             const contentDiv = document.getElementById('lesson-content');
+
+            if (page === 'lesson5_1') {
+                contentDiv.innerHTML = emConstrucaoHtml;
+                return;
+            }
 
             try {
                 const response = await fetch(`./lessons/${page}.html?v=4`);
