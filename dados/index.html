@@ -152,7 +152,13 @@
 
     <!-- Script de Carregamento Dinâmico e Download -->
     <script>
-        const projetoPraticoHtml = `
+        const emConstrucaoHtml = `
+            <span class="badge badge-green">PROJETO PRÁTICO • 6.1</span>
+            <h1>6.1. Projeto prático</h1>
+            <p><strong>Em construção.</strong> Este material será liberado no dia do curso.</p>
+        `;
+
+        const projetoPraticoLiberadoHtml = `
             <span class="badge badge-green">PROJETO PRÁTICO • 6.1</span>
             <h1>6.1. Projeto prático — Modelagem de regressão em saúde</h1>
             <p>Atividade prática para aplicar modelos de regressão no R investigando a relação entre variáveis ambientais, cobertura da atenção primária e desfechos respiratórios.</p>
@@ -245,6 +251,9 @@ exp(coef(mod_log)) # Odds Ratios (OR)</code></pre>
             </ul>
         `;
 
+        // Mude para true no dia do curso para liberar o projeto prático
+        const projetoPraticoLiberado = false;
+
         function baixarCSVRegressao() {
             const linhas = [
                 "municipio_id,o3_ppb,temp_c,cobertura_aps_pct,internacoes_resp,taxa_internacao_100k,alto_risco"
@@ -290,6 +299,15 @@ exp(coef(mod_log)) # Odds Ratios (OR)</code></pre>
             URL.revokeObjectURL(url);
         }
 
+        function limparTextosMódulo7(container) {
+            container.querySelectorAll("li, a, h1, h2, h3, span").forEach(el => {
+                if (el.children.length === 0 && /m[oó]dulo\s*0?7/i.test(el.textContent)) {
+                    const parentLi = el.closest("li");
+                    if (parentLi) parentLi.remove();
+                }
+            });
+        }
+
         async function loadLesson() {
             const urlParams = new URLSearchParams(window.location.search);
             const page = urlParams.get('page') || 'cronograma';
@@ -301,15 +319,21 @@ exp(coef(mod_log)) # Odds Ratios (OR)</code></pre>
             const contentDiv = document.getElementById('lesson-content');
 
             if (page === 'lesson6_1') {
-                contentDiv.innerHTML = projetoPraticoHtml;
+                contentDiv.innerHTML = projetoPraticoLiberado ? projetoPraticoLiberadoHtml : emConstrucaoHtml;
+                return;
+            }
+
+            if (page === 'lesson6' || page === 'lesson7') {
+                contentDiv.innerHTML = emConstrucaoHtml;
                 return;
             }
 
             try {
-                const response = await fetch(`./lessons/${page}.html?v=4`);
+                const response = await fetch(`./lessons/${page}.html?v=5`);
                 if (response.ok) {
                     const htmlText = await response.text();
                     contentDiv.innerHTML = htmlText;
+                    limparTextosMódulo7(contentDiv);
                 }
             } catch (err) {
                 console.log('Carregamento via fetch falhou. Exibindo conteúdo base.');
