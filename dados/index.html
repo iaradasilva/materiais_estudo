@@ -96,7 +96,6 @@
                     <li><a href="index.html?page=lesson3" id="link-lesson3">04. Visualização dos dados</a></li>
                     <li><a href="index.html?page=lesson4" id="link-lesson4">05. Dados de contagem</a></li>
                     <li><a href="index.html?page=lesson5" id="link-lesson5">06. Modelos de regressão</a></li>
-                    <li><a href="index.html?page=lesson6" id="link-lesson6">07. Análise de regressão</a></li>
                     <li><a href="index.html?page=lesson6_1" id="link-lesson6_1">6.1. Projeto prático</a></li>
                 </ul>
             </div>
@@ -153,10 +152,97 @@
 
     <!-- Script de Carregamento Dinâmico e Download -->
     <script>
-        const emConstrucaoHtml = `
+        const projetoPraticoHtml = `
             <span class="badge badge-green">PROJETO PRÁTICO • 6.1</span>
-            <h1>6.1. Projeto prático</h1>
-            <p><strong>Em construção.</strong> Este material será liberado no dia do curso.</p>
+            <h1>6.1. Projeto prático — Modelagem de regressão em saúde</h1>
+            <p>Atividade prática para aplicar modelos de regressão no R investigando a relação entre variáveis ambientais, cobertura da atenção primária e desfechos respiratórios.</p>
+
+            <div class="download-box">
+                <strong>Dataset para o projeto prático:</strong> Baixe a base <code>dados_regressao_saude.csv</code> (200 registros municipais simulados para prática de regressão linear, logística e de Poisson).
+                <br>
+                <button type="button" class="btn-download" onclick="baixarCSVRegressao()">⬇️ Baixar dados_regressao_saude.csv</button>
+            </div>
+
+            <h2>Dicionário de Variáveis</h2>
+            <table class="dict-table">
+                <thead>
+                    <tr>
+                        <th>Variável</th>
+                        <th>Tipo</th>
+                        <th>Descrição</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>municipio_id</code></td>
+                        <td>Identificador</td>
+                        <td>Código fictício do município (1 a 200)</td>
+                    </tr>
+                    <tr>
+                        <td><code>o3_ppb</code></td>
+                        <td>Numérica contínua</td>
+                        <td>Concentração média trimestral de ozônio (ppb)</td>
+                    </tr>
+                    <tr>
+                        <td><code>temp_c</code></td>
+                        <td>Numérica contínua</td>
+                        <td>Temperatura média do período (°C)</td>
+                    </tr>
+                    <tr>
+                        <td><code>cobertura_aps_pct</code></td>
+                        <td>Numérica contínua</td>
+                        <td>Cobertura da Atenção Primária à Saúde (%)</td>
+                    </tr>
+                    <tr>
+                        <td><code>internacoes_resp</code></td>
+                        <td>Contagem (inteiro)</td>
+                        <td>Número de internações respiratórias no período</td>
+                    </tr>
+                    <tr>
+                        <td><code>taxa_internacao_100k</code></td>
+                        <td>Numérica contínua</td>
+                        <td>Taxa de internação respiratória por 100 mil habitantes</td>
+                    </tr>
+                    <tr>
+                        <td><code>alto_risco</code></td>
+                        <td>Binária (0 / 1)</td>
+                        <td>1 se taxa de internação &gt;= 45 por 100 mil; 0 caso contrário</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Roteiro Prático no R</h2>
+            <p>Carregue os dados baixados e ajuste modelos de regressão linear, de Poisson (contagem) e logística (desfecho binário):</p>
+            <pre><code># 1. Importar os dados
+dados &lt;- read.csv("dados_regressao_saude.csv")
+str(dados)
+
+# 2. Regressão linear (taxa de internação por 100 mil)
+mod_lm &lt;- lm(taxa_internacao_100k ~ o3_ppb + temp_c + cobertura_aps_pct, data = dados)
+summary(mod_lm)
+par(mfrow = c(2, 2))
+plot(mod_lm)
+
+# 3. Regressão de Poisson (contagem de internações)
+mod_pois &lt;- glm(internacoes_resp ~ o3_ppb + temp_c + cobertura_aps_pct,
+                family = poisson(link = "log"),
+                data = dados)
+summary(mod_pois)
+exp(coef(mod_pois)) # Razões de taxas (IRR)
+
+# 4. Regressão logística (desfecho binário alto_risco)
+mod_log &lt;- glm(alto_risco ~ o3_ppb + cobertura_aps_pct,
+               family = binomial(link = "logit"),
+               data = dados)
+summary(mod_log)
+exp(coef(mod_log)) # Odds Ratios (OR)</code></pre>
+
+            <h2>Entregas e Perguntas Norteadoras</h2>
+            <ul>
+                <li>Compare o efeito do <code>o3_ppb</code> antes e depois de ajustar por <code>cobertura_aps_pct</code>.</li>
+                <li>Verifique se há indícios de superdispersão no modelo de Poisson comparando o desvio residual com os graus de liberdade.</li>
+                <li>Interprete a razão de chances (<em>Odds Ratio</em>) de <code>alto_risco</code> para um aumento de 1 unidade em <code>o3_ppb</code>.</li>
+            </ul>
         `;
 
         function baixarCSVRegressao() {
@@ -215,7 +301,7 @@
             const contentDiv = document.getElementById('lesson-content');
 
             if (page === 'lesson6_1') {
-                contentDiv.innerHTML = emConstrucaoHtml;
+                contentDiv.innerHTML = projetoPraticoHtml;
                 return;
             }
 
