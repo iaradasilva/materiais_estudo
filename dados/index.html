@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Material de Estudo - Capacitação Acadêmica</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>Análise de Dados em Saúde | Projeto O3 MOVER</title>
+    <link rel="stylesheet" href="../styles.css">
     <style>
         .team-info-header {
             display: flex;
@@ -22,79 +22,82 @@
         .team-card + .team-card {
             margin-top: 12px;
         }
-
-        .portal-grid-courses {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
-            margin-top: 25px;
-        }
-
-        .portal-card-item {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-left: 4px solid var(--accent-green);
-            border-radius: 8px;
-            padding: 18px;
+        .offering-list {
+            list-style: none;
+            padding: 0;
+            margin: 8px 0 0;
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            gap: 10px;
         }
-        .portal-card-item:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
-        }
-
-        .portal-card-item h3 {
-            margin: 10px 0 8px 0;
-            font-size: 1.1rem;
-            line-height: 1.3;
-        }
-
-        .portal-card-item p {
-            font-size: 0.88rem;
-            line-height: 1.45;
-            margin-bottom: 15px;
-            color: var(--text-secondary);
-        }
-
-        .btn-card-access {
-            display: inline-block;
-            text-align: center;
-            background-color: var(--accent-green);
-            color: #ffffff !important;
-            font-weight: 700;
-            font-size: 0.85rem;
-            padding: 8px 12px;
-            border-radius: 5px;
+        .offering-list a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--accent-green, #10B981);
+            font-weight: 600;
             text-decoration: none;
-            transition: opacity 0.2s;
         }
-        .btn-card-access:hover {
-            opacity: 0.9;
+        .offering-list a:hover {
+            text-decoration: underline;
         }
-
-        @media (max-width: 900px) {
-            .portal-grid-courses {
-                grid-template-columns: repeat(2, 1fr);
-            }
+        .offering-icon {
+            width: 28px;
+            height: 28px;
+            object-fit: contain;
+            border-radius: 4px;
+            background: #ffffff;
+            padding: 2px;
+            flex-shrink: 0;
         }
-        @media (max-width: 600px) {
-            .portal-grid-courses {
-                grid-template-columns: 1fr;
-            }
+        .download-box {
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: 10px;
+            padding: 18px;
+            margin: 20px 0;
+            background: rgba(16, 185, 129, 0.06);
+        }
+        .btn-download {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 18px;
+            border-radius: 8px;
+            background: var(--accent-green, #10B981);
+            color: #ffffff;
+            font-weight: 600;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+        }
+        pre {
+            background: #111827;
+            color: #f9fafb;
+            padding: 14px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 0.9rem;
+        }
+        table.dict-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0 22px;
+        }
+        table.dict-table th,
+        table.dict-table td {
+            border: 1px solid #d1d5db;
+            padding: 8px 12px;
+            text-align: left;
         }
     </style>
 </head>
 <body>
 
-    <!-- Bar de Navegação Superior -->
+    <!-- Barra de Navegação Superior -->
     <header class="navbar">
         <div class="nav-container">
-            <a href="index.html" class="logo">📚 <span>Material de Estudo</span></a>
+            <a href="../index.html" class="logo">📊 <span>ANÁLISE DE DADOS E MODELAGEM ESTATÍSTICA APLICADA À SAÚDE</span></a>
             <ul class="nav-links">
-                <li><a href="index.html" class="active">Página Inicial</a></li>
+                <li><a href="../index.html">Página Inicial</a></li>
                 <li><button id="theme-toggle" class="theme-btn" onclick="toggleTheme()">☀️ Modo Claro</button></li>
             </ul>
         </div>
@@ -106,15 +109,28 @@
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-section">
-                <div class="sidebar-title">PORTAL</div>
+                <div class="sidebar-title">VISÃO GERAL DO CURSO</div>
                 <ul class="sidebar-menu">
-                    <li><a href="index.html" class="active">Início</a></li>
+                    <li><a href="index.html?page=cronograma" id="link-cronograma">Cronograma</a></li>
+                    <li><a href="index.html?page=instalacao" id="link-instalacao">O que é o software r</a></li>
                 </ul>
             </div>
 
-            <!-- Equipe do Curso (FORMATADO PADRÃO) -->
             <div class="sidebar-section">
-                <div class="sidebar-title">EQUIPE DO CURSO</div>
+                <div class="sidebar-title">MÓDULOS</div>
+                <ul class="sidebar-menu">
+                    <li><a href="index.html?page=lesson0" id="link-lesson0">01. Plataforma EasySUS</a></li>
+                    <li><a href="index.html?page=lesson1" id="link-lesson1">02. Análise exploratória</a></li>
+                    <li><a href="index.html?page=lesson2" id="link-lesson2">03. Estatística descritiva</a></li>
+                    <li><a href="index.html?page=lesson3" id="link-lesson3">04. Visualização dos dados</a></li>
+                    <li><a href="index.html?page=lesson4" id="link-lesson4">05. Dados de contagem</a></li>
+                    <li><a href="index.html?page=lesson5" id="link-lesson5">06. Modelos de regressão</a></li>
+                    <li><a href="index.html?page=lesson6_1" id="link-lesson6_1">6.1. Projeto prático</a></li>
+                </ul>
+            </div>
+
+            <div class="sidebar-section">
+                <h3 class="sidebar-title">EQUIPE DO CURSO</h3>
                 <div class="team-container">
                     <div class="team-card">
                         <div class="team-info">
@@ -122,9 +138,7 @@
                                 <img src="https://github.com/iaradasilva.png" alt="Dra. Iara da Silva" class="team-avatar">
                                 <span class="team-name">Dra. Iara da Silva</span>
                             </a>
-                            <span class="team-role">Pesquisadora de Pós-doc</span>
-                            <span class="team-institution">Projeto O3 - MOVER</span>
-                            <span class="team-institution">INCT - Klimapólis</span>
+                            <span class="team-role">Pós-doc Projeto O3 - MOVER</span>
                         </div>
                     </div>
 
@@ -133,68 +147,177 @@
                             <a href="https://busca-cv-lattes.cnpq.br/curriculo/8069461151838819" target="_blank" rel="noopener noreferrer" style="text-decoration: none;" class="team-info-header">
                                 <span class="team-name">Dra. Leila D. Martins</span>
                             </a>
-                            <span class="team-role">Supervisora de Pós-doc</span>
-                            <span class="team-institution">Projeto O3 - MOVER</span>
-                            <span class="team-institution">PPGEA - UTFPR</span>
+                            <span class="team-role">Supervisora • PPGEA - UTFPR</span>
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3 class="sidebar-title">OFERECIMENTO</h3>
+                <ul class="offering-list">
+                    <li>
+                        <a href="https://projetoozoniomover.org/" target="_blank" rel="noopener noreferrer">
+                            <img src="./img/logo-o3mover.png" alt="Logo Projeto O3 MOVER" class="offering-icon" onerror="this.style.display='none'">
+                            <span>Projeto O3 MOVER</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="https://ppgea.ld.utfpr.edu.br/" target="_blank" rel="noopener noreferrer">
+                            <img src="./img/logo-ppgea.png" alt="Logo PPGEA - UTFPR" class="offering-icon" onerror="this.style.display='none'">
+                            <span>PPGEA - UTFPR</span>
+                        </a>
+                    </li>
+                </ul>
             </div>
         </aside>
 
         <!-- Área Principal -->
         <main class="content-area">
-            <div class="card-container">
-                <span class="badge badge-green">REPOSITÓRIO • MATERIAL DE APOIO ACADÊMICO</span>
-                <h1>Plataforma de Materiais de Estudo</h1>
-                <p>Boas-vindas! Este portal reúne guias práticos, tutoriais e materiais abertos desenvolvidos para apoiar estudantes e pesquisadores na escrita científica, análise estatística e ferramentas computacionais.</p>
-                
-                <div class="callout callout-tip">
-                    💡 <strong>Como utilizar:</strong> Escolha abaixo a trilha de estudo desejada para acessar os módulos explicativos, códigos-fonte, exemplos e orientações passo a passo.
-                </div>
-
-                <h2>Trilhas de Aprendizado</h2>
-
-                <div class="portal-grid-courses">
-                    
-                    <!-- CARTÃO 1: LATEX -->
-                    <div class="portal-card-item">
-                        <div>
-                            <span class="badge badge-green">DISPONÍVEL</span>
-                            <h3>📄 Editoração Científica em LaTeX</h3>
-                            <p>Guia completo para estruturação de artigos, fórmulas matemáticas, tabelas e bibliografias no Overleaf.</p>
-                        </div>
-                        <a href="latex/index.html" class="btn-card-access">Acessar Guia &rarr;</a>
-                    </div>
-
-                    <!-- CARTÃO 2: ANÁLISE DE DADOS EM SAÚDE -->
-                    <div class="portal-card-item">
-                        <div>
-                            <span class="badge badge-green">DISPONÍVEL</span>
-                            <h3>🏥 Análise de Dados em Saúde</h3>
-                            <p>Material sobre processamento de dados epidemiológicos, indicadores de saúde e relatórios biomédicos.</p>
-                        </div>
-                        <a href="dados/index.html" class="btn-card-access">Acessar Guia &rarr;</a>
-                    </div>
-
-                    <!-- CARTÃO 3: INTRODUÇÃO AO R -->
-                    <div class="portal-card-item">
-                        <div>
-                            <span class="badge badge-green">DISPONÍVEL</span>
-                            <h3>📊 Introdução ao R</h3>
-                            <p>Introdução à linguagem R para análise estatística descritiva, manipulação de dados e gráficos com ggplot2.</p>
-                        </div>
-                        <a href="r/index.html" class="btn-card-access">Acessar Guia &rarr;</a>
-                    </div>
-
-                </div>
-
+            <div class="card-container" id="lesson-content">
+                <span class="badge badge-green">PROGRAMAÇÃO • 3 E 4 DE DEZEMBRO</span>
+                <h1>Cronograma do Curso</h1>
+                <p>O curso <strong>Análise de Dados e Modelagem Estatística Aplicada à Saúde</strong> será realizado nos dias <strong>3 e 4 de dezembro, das 9h às 16h</strong>.</p>
+                <h2>Dia 1 — 3 de dezembro (09h às 16h): Ferramentas, Coleta e Exploração</h2>
+                <ul>
+                    <li><strong>09:00 – 10:00 | Abertura e Plataforma EasySUS:</strong> Apresentação da plataforma EasySUS conduzida pelo <a href="http://lattes.cnpq.br/8703832009420710" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">Mestre Jorge Armando Piscoya Santibañez</a>.</li>
+                    <li><strong>10:00 – 10:45 | Módulo 01:</strong> Plataforma EasySUS e download de dados do DATASUS (<code>lesson0</code>).</li>
+                    <li><strong>10:45 – 11:00 | Intervalo</strong></li>
+                    <li><strong>11:00 – 12:15 | Módulo 02:</strong> Análise exploratória de dados em saúde (<code>lesson1</code>).</li>
+                    <li><strong>12:15 – 13:30 | Almoço</strong></li>
+                    <li><strong>13:30 – 15:00 | Módulo 03:</strong> Estatística descritiva aplicada (<code>lesson2</code>).</li>
+                    <li><strong>15:00 – 15:15 | Intervalo</strong></li>
+                    <li><strong>15:15 – 16:00 | Prática Guiada:</strong> Exercícios de extração, resumo e exploração inicial no R.</li>
+                </ul>
+                <h2>Dia 2 — 4 de dezembro (09h às 16h): Visualização e Modelagem</h2>
+                <ul>
+                    <li><strong>09:00 – 10:45 | Módulo 04:</strong> Visualização de dados em saúde (<code>lesson3</code>).</li>
+                    <li><strong>10:45 – 11:00 | Intervalo</strong></li>
+                    <li><strong>11:00 – 12:15 | Módulo 05:</strong> Análise de dados de contagem (<code>lesson4</code>).</li>
+                    <li><strong>12:15 – 13:30 | Almoço</strong></li>
+                    <li><strong>13:30 – 15:00 | Módulo 06:</strong> Modelos de regressão aplicados à saúde (<code>lesson5</code>).</li>
+                    <li><strong>15:00 – 15:15 | Intervalo</strong></li>
+                    <li><strong>15:15 – 16:00 | Fechamento Prático:</strong> Estudo de caso integrado, dúvidas e encerramento.</li>
+                </ul>
             </div>
         </main>
-
     </div>
 
-    <!-- Script de Tema Global -->
-    <script src="script.js"></script>
+    <!-- Script do Tema Global -->
+    <script src="../script.js"></script>
+
+    <!-- Script de Carregamento Dinâmico -->
+    <script>
+        const projetoPraticoLiberado = false;
+
+        const emConstrucaoHtml = `
+            <span class="badge badge-green">PROJETO PRÁTICO • 6.1</span>
+            <h1>6.1. Projeto prático</h1>
+            <p><strong>Em construção.</strong> Este material será liberado no dia do curso.</p>
+        `;
+
+        const projetoPraticoHtml = `
+            <span class="badge badge-green">PROJETO PRÁTICO • 6.1</span>
+            <h1>6.1. Projeto prático — Modelagem de regressão em saúde</h1>
+            <p>Atividade prática para aplicar modelos de regressão no R investigando a relação entre variáveis ambientais, cobertura da atenção primária e desfechos respiratórios.</p>
+            <div class="download-box">
+                <strong>Dataset para o projeto prático:</strong> Baixe a base <code>dados_regressao_saude.csv</code> (200 registros municipais simulados).
+                <br>
+                <button type="button" class="btn-download" onclick="baixarCSVRegressao()">⬇️ Baixar dados_regressao_saude.csv</button>
+            </div>
+            <h2>Dicionário de Variáveis</h2>
+            <table class="dict-table">
+                <thead>
+                    <tr>
+                        <th>Variável</th>
+                        <th>Tipo</th>
+                        <th>Descrição</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td><code>municipio_id</code></td><td>Identificador</td><td>Código fictício do município (1 a 200)</td></tr>
+                    <tr><td><code>o3_ppb</code></td><td>Numérica contínua</td><td>Concentração média trimestral de ozônio (ppb)</td></tr>
+                    <tr><td><code>temp_c</code></td><td>Numérica contínua</td><td>Temperatura média do período (°C)</td></tr>
+                    <tr><td><code>cobertura_aps_pct</code></td><td>Numérica contínua</td><td>Cobertura da Atenção Primária à Saúde (%)</td></tr>
+                    <tr><td><code>internacoes_resp</code></td><td>Contagem (inteiro)</td><td>Número de internações respiratórias no período</td></tr>
+                    <tr><td><code>taxa_internacao_100k</code></td><td>Numérica contínua</td><td>Taxa de internação respiratória por 100 mil habitantes</td></tr>
+                    <tr><td><code>alto_risco</code></td><td>Binária (0 / 1)</td><td>1 se taxa de internação &gt;= 45 por 100 mil; 0 caso contrário</td></tr>
+                </tbody>
+            </table>
+            <h2>Roteiro Prático no R</h2>
+            <pre><code>dados &lt;- read.csv("dados_regressao_saude.csv")
+mod_lm &lt;- lm(taxa_internacao_100k ~ o3_ppb + temp_c + cobertura_aps_pct, data = dados)
+summary(mod_lm)
+
+mod_pois &lt;- glm(internacoes_resp ~ o3_ppb + temp_c + cobertura_aps_pct, family = poisson(link = "log"), data = dados)
+summary(mod_pois)
+exp(coef(mod_pois))
+
+mod_log &lt;- glm(alto_risco ~ o3_ppb + cobertura_aps_pct, family = binomial(link = "logit"), data = dados)
+summary(mod_log)
+exp(coef(mod_log))</code></pre>
+        `;
+
+        function baixarCSVRegressao() {
+            const linhas = ["municipio_id,o3_ppb,temp_c,cobertura_aps_pct,internacoes_resp,taxa_internacao_100k,alto_risco"];
+            let seed = 20261204;
+            function rand() {
+                seed = (seed * 1664525 + 1013904223) % 4294967296;
+                return seed / 4294967296;
+            }
+            function randNormal(mean = 0, sd = 1) {
+                const u1 = Math.max(rand(), 1e-7);
+                const u2 = rand();
+                return mean + sd * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+            }
+            for (let i = 1; i <= 200; i++) {
+                const o3 = Number(Math.max(15, randNormal(42, 8)).toFixed(1));
+                const temp = Number(Math.max(12, randNormal(24, 3.5)).toFixed(1));
+                const aps = Number(Math.min(100, Math.max(30, randNormal(72, 14))).toFixed(1));
+                const taxa = Number(Math.max(5, 18 + 0.65 * o3 + 0.45 * temp - 0.14 * aps + randNormal(0, 4.5)).toFixed(2));
+                const lambda = Math.exp(1.2 + 0.025 * o3 + 0.015 * temp - 0.006 * aps);
+                const internacoes = Math.max(0, Math.round(lambda + randNormal(0, Math.sqrt(lambda) * 1.15)));
+                const altoRisco = taxa >= 45 ? 1 : 0;
+                linhas.push(`${i},${o3},${temp},${aps},${internacoes},${taxa},${altoRisco}`);
+            }
+            const blob = new Blob([linhas.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.setAttribute("download", "dados_regressao_saude.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        async function loadLesson() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const page = urlParams.get('page') || 'cronograma';
+            
+            document.querySelectorAll('.sidebar-menu a').forEach(link => link.classList.remove('active'));
+            const activeLink = document.getElementById(`link-${page}`);
+            if (activeLink) activeLink.classList.add('active');
+
+            const contentDiv = document.getElementById('lesson-content');
+
+            if (page === 'lesson6_1') {
+                contentDiv.innerHTML = projetoPraticoLiberado ? projetoPraticoHtml : emConstrucaoHtml;
+                return;
+            }
+
+            try {
+                const response = await fetch(`./lessons/${page}.html?v=4`);
+                if (response.ok) {
+                    const htmlText = await response.text();
+                    contentDiv.innerHTML = htmlText;
+                }
+            } catch (err) {
+                console.log('Carregamento via fetch falhou. Exibindo conteúdo base.');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', loadLesson);
+    </script>
 </body>
 </html>
