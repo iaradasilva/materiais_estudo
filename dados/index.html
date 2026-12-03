@@ -184,31 +184,8 @@
     <!-- Script do Tema Global -->
     <script src="../script.js"></script>
 
-    <!-- Funções Globais e Carregamento Dinâmico -->
+    <!-- Script de Carregamento Dinâmico -->
     <script>
-        async function baixarArquivo(caminhoRelativo, nomeDownload) {
-            try {
-                const resp = await fetch(caminhoRelativo);
-                if (!resp.ok) throw new Error("Arquivo não encontrado: " + caminhoRelativo);
-                const blob = await resp.blob();
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = nomeDownload;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                URL.revokeObjectURL(url);
-            } catch (e) {
-                const linkDireto = document.createElement("a");
-                linkDireto.href = caminhoRelativo;
-                linkDireto.download = nomeDownload;
-                document.body.appendChild(linkDireto);
-                linkDireto.click();
-                linkDireto.remove();
-            }
-        }
-
         async function loadLesson() {
             const urlParams = new URLSearchParams(window.location.search);
             const page = urlParams.get('page') || 'cronograma';
@@ -220,7 +197,7 @@
             const contentDiv = document.getElementById('lesson-content');
 
             try {
-                const response = await fetch(`./lessons/${page}.html?v=7`, { cache: 'no-store' });
+                const response = await fetch(`./lessons/${page}.html?v=6`, { cache: 'no-store' });
                 if (response.ok) {
                     const htmlText = await response.text();
                     contentDiv.innerHTML = htmlText;
