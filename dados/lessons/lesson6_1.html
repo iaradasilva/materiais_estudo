@@ -5,17 +5,15 @@
 <p style="text-align: justify;"><strong style="font-weight: 700;">Nesta aula, vamos usar uma planilha de dados pronta para analisar os dados de forma exploratória, passando pelos conceitos e sua interpretação, enquanto nos familiarizamos com comandos básicos de R.</strong></p>
 
 <div class="download-box">
-    <strong style="font-weight: 700;">Dataset para prática em sala:</strong> Baixe as planilhas em <code>materiais_estudo/dados/data/</code> para acompanhar a análise exploratória no R:
+    <strong style="font-weight: 700;">Dataset para prática em sala:</strong> Baixe os arquivos em <code>materiais_estudo/dados/data/</code> para acompanhar a análise exploratória no R:
     <br>
-    <a href="./data/dado_saude.txt" download="dado_saude.csv" class="btn-download">⬇️ Baixar dado_saude.txt</a>
-    <a href="./data/dado_amb.txt" download="dado_ibirapuera.csv" class="btn-download" style="margin-left: 8px;">⬇️ Baixar dado_amb.txt</a>
+    <button type="button" class="btn-download" onclick="baixarArquivo('./data/dado_saude.txt', 'dado_saude.csv')">⬇️ Baixar dado_saude.txt</button>
+    <button type="button" class="btn-download" style="margin-left: 8px;" onclick="baixarArquivo('./data/dado_amb.txt', 'dado_ibirapuera.csv')">⬇️ Baixar dado_amb.txt</button>
 </div>
 
 <p style="text-align: justify;"><strong style="font-weight: 700;">Nota:</strong> O script a seguir está completo com todas as análises que faremos na aula, a ideia é utilizá-lo caso haja dúvidas ou erro, mas é recomendado tentar ir fazendo junto na aula.</p>
 
-<pre><code># ==============================================================================
-################################################################################
-################################################################################
+<pre><code>################################################################################
 # ANALISE EXPLORATORIA E DESCRITIVA - DADOS DE SAUDE (SIH / DATASUS)
 ################################################################################
 
@@ -26,8 +24,8 @@ library(dplyr)
 library(readr)
 library(ggplot2)
 
-pasta <- "C:/caminho da pasta onde salvou os dados/"
-saude <- read_csv(file.path(pasta, "dado_saude.csv"), show_col_types = FALSE)
+pasta &lt;- "C:/caminho da pasta onde salvou os dados/"
+saude &lt;- read_csv(file.path(pasta, "dado_saude.csv"), show_col_types = FALSE)
 
 names(saude)
 glimpse(saude)
@@ -112,7 +110,7 @@ ggplot(saude, aes(x = DIAS_PERM, y = VAL_TOT)) +
   theme_minimal()
 
 cor(saude$DIAS_PERM, saude$VAL_TOT, method = "pearson", use = "complete.obs")
-cor(saude$DIAS_PERM, saude$VAL_TOT, method = "spearman", use = "complete.obs")
+cor(saude$DIAS_PERM, saude$VAL_TOT, method = "spearman", use = "complete.obs")</code></pre>
 
 <div class="lesson-footer">
     <a href="index.html?page=lesson5">← Anterior: 06. Modelos de regressão</a>
