@@ -1,0 +1,41 @@
+<span class="badge badge-green">APOIO ACADÊMICO • BIBLIOGRAFIA E RECURSOS</span>
+
+<h1>Referências e Materiais Complementares</h1>
+
+<p style="text-align: justify;"><strong style="font-weight: 700;">Esta página reúne referências bibliográficas, documentações técnicas e bases de dados</strong> utilizadas na construção do curso <strong style="font-weight: 700;">Análise de Dados e Modelagem Estatística Aplicada à Saúde</strong>, para aprofundamento teórico e consulta durante a prática em R.</p>
+
+<div class="callout callout-tip" style="text-align: justify;">
+    💡 <strong style="font-weight: 700;">Orientação de Estudo:</strong> Utilize as documentações oficiais dos pacotes para consultar argumentos de funções (como <code>family</code>, <code>offset</code>, <code>s()</code> e <code>method = "REML"</code>) e as referências metodológicas para fundamentar a escolha e a interpretação dos modelos em análises epidemiológicas.
+</div>
+
+<h2>1. Software R e Pacotes Principais</h2>
+
+<ul style="text-align: justify;">
+    <li><strong style="font-weight: 700;">R Project for Statistical Computing:</strong> documentação oficial da linguagem R, manuais base e repositórios CRAN — <a href="https://www.r-project.org/" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">r-project.org</a>.</li>
+    <li><strong style="font-weight: 700;">Manipulação e leitura de dados (<code>dplyr</code> e <code>readr</code>):</strong> funções para filtragem, agregação, criação de variáveis e importação tabular reprodutível — <a href="https://dplyr.tidyverse.org/" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">dplyr.tidyverse.org</a> e <a href="https://readr.tidyverse.org/" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">readr.tidyverse.org</a>.</li>
+    <li><strong style="font-weight: 700;">Visualização de dados (<code>ggplot2</code>):</strong> gramática em camadas para gráficos exploratórios, séries temporais, boxplots e dispersão — <a href="https://ggplot2.tidyverse.org/" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">ggplot2.tidyverse.org</a>.</li>
+    <li><strong style="font-weight: 700;">Modelos Lineares Generalizados e Binomial Negativa (<code>stats</code> e <code>MASS</code>):</strong> ajuste de modelos com <code>glm()</code> e regressão binomial negativa via <code>MASS::glm.nb()</code> para dados de contagem com sobredispersão.</li>
+    <li><strong style="font-weight: 700;">Modelos Aditivos Generalizados (<code>mgcv</code>):</strong> ajuste de modelos com termos suaves (<em>splines</em>), seleção de suavização via <code>REML</code> e diagnóstico com <code>gam.check()</code> — <a href="https://cran.r-project.org/package=mgcv" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">CRAN: mgcv</a>.</li>
+</ul>
+
+<h2>2. Fontes de Dados em Saúde e Ambiente</h2>
+
+<ul style="text-align: justify;">
+    <li><strong style="font-weight: 700;">DATASUS / Ministério da Saúde:</strong> sistemas de informações em saúde (como morbidade hospitalar e mortalidade) utilizados em análises epidemiológicas e de séries temporais — <a href="https://datasus.saude.gov.br/" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">datasus.saude.gov.br</a>.</li>
+    <li><strong style="font-weight: 700;">Plataforma EasySUS:</strong> ferramenta de apoio ao acesso e à organização de dados em saúde apresentada no curso para estruturar bases analíticas.</li>
+    <li><strong style="font-weight: 700;">Dados ambientais e meteorológicos:</strong> bases de referência utilizadas nas etapas exploratórias e de modelagem (como os arquivos <code>dado_saude.csv</code> e <code>dado_ibirapuera.csv</code> disponibilizados na atividade prática <code>6.1</code>).</li>
+</ul>
+
+<h2>3. Referências Metodológicas (GLM, Contagens e GAM)</h2>
+
+<ul style="text-align: justify;">
+    <li><strong style="font-weight: 700;">Wood, S. N. (2017).</strong> <em>Generalized Additive Models: An Introduction with R</em> (2nd ed.). Chapman and Hall/CRC. Referência central para especificação de termos suaves <code>s()</code>, graus de liberdade efetivos (<code>edf</code>) e diagnóstico em GAM.</li>
+    <li><strong style="font-weight: 700;">Hilbe, J. M. (2014).</strong> <em>Modeling Count Data</em>. Cambridge University Press. Abordagem sistemática sobre regressão de Poisson, avaliação de sobredispersão e modelos binomiais negativos.</li>
+    <li><strong style="font-weight: 700;">McCullagh, P., &amp; Nelder, J. A. (1989).</strong> <em>Generalized Linear Models</em> (2nd ed.). Chapman and Hall/CRC. Formulação clássica da família exponencial, funções de ligação e preditores lineares.</li>
+    <li><strong style="font-weight: 700;">Wickham, H., Çetinkaya-Rundel, M., &amp; Grolemund, G. (2023).</strong> <em>R for Data Science</em> (2nd ed.). O'Reilly Media — <a href="https://r4ds.hadley.nz/" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">r4ds.hadley.nz</a>.</li>
+</ul>
+
+<div class="lesson-footer">
+    <a href="index.html?page=cronograma">← Voltar ao Cronograma</a>
+    <a href="index.html?page=lesson6_1">Ir para 6.1. Projeto prático →</a>
+</div>
