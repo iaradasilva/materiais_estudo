@@ -195,6 +195,200 @@ ggplot(base_dia, aes(x = t, y = casos)) +
 
 cor(base_dia$t, base_dia$casos, method = "pearson", use = "complete.obs")
 cor(base_dia$t, base_dia$casos, method = "spearman", use = "complete.obs")
+
+<p style="text-align: justify;"><strong style="font-weight: 700;">Nota:</strong> O script a seguir é o extra que usamos no dia 1.</p>
+
+<pre><code># ==============================================================================
+################################################################################
+# ANALISE EXPLORATORIA E DESCRITIVA - PRATICA DE CURSO
+# Bases: saude (dado_saude.csv) e amb (dado_ibirapuera.csv)
+################################################################################
+
+rm(list = ls()) # Remove todos os objetos do ambiente para comecar do zero
+
+# 1. Pacotes e leitura dos dados
+library(dplyr)     # Manipulacao e inspecao de dados
+library(lubridate) # Manipulacao de datas
+library(ggplot2)   # Graficos estatisticos
+
+pasta <- "C:/Users/iara_/Desktop/pos-doc/curso_dados"
+
+saude <- read.table(
+  file.path(pasta, "dado_saude.csv"),
+  header = TRUE,
+  sep = ",",
+  fileEncoding = "UTF-8",
+  stringsAsFactors = FALSE
+)
+
+amb <- read.table(
+  file.path(pasta, "dado_ibirapuera.csv"),
+  header = TRUE,
+  sep = ",",
+  fileEncoding = "UTF-8",
+  stringsAsFactors = FALSE
+)
+
+# ==============================================================================
+# 2. INSPECAO INICIAL E RESUMO
+# ==============================================================================
+str(saude)
+head(saude)
+summary(saude)
+colSums(is.na(saude))
+
+str(amb)
+head(amb)
+summary(amb)
+colSums(is.na(amb))
+
+# ==============================================================================
+# 3. MEDIDAS DE POSICAO E DISPERSAO (VARIAVEIS CONTINUAS)
+# ==============================================================================
+x <- saude$IDADE
+
+mean(x, na.rm = TRUE)
+median(x, na.rm = TRUE)
+sd(x, na.rm = TRUE)
+var(x, na.rm = TRUE)
+IQR(x, na.rm = TRUE)
+quantile(x, probs = c(0, 0.25, 0.5, 0.75, 1), na.rm = TRUE)
+
+# ==============================================================================
+# 4. FREQUENCIAS E RESUMO POR GRUPO
+# ==============================================================================
+
+# Estatisticas descritivas de DIAS_PERM por desfecho (MORTE) usando aggregate()
+aggregate(
+  DIAS_PERM ~ MORTE,
+  data = saude,
+  FUN = function(v) c(
+    n = sum(!is.na(v)),
+    media = round(mean(v, na.rm = TRUE), 2),
+    dp = round(sd(v, na.rm = TRUE), 2),
+    mediana = round(median(v, na.rm = TRUE), 2),
+    iiq = round(IQR(v, na.rm = TRUE), 2)
+  )
+)
+
+# Estatisticas descritivas de IDADE por SEXO usando aggregate()
+aggregate(
+  IDADE ~ SEXO,
+  data = saude,
+  FUN = function(v) c(
+    n = sum(!is.na(v)),
+    media = round(mean(v, na.rm = TRUE), 2),
+    dp = round(sd(v, na.rm = TRUE), 2),
+    mediana = round(median(v, na.rm = TRUE), 2),
+    iiq = round(IQR(v, na.rm = TRUE), 2)
+  )
+)
+
+# ==============================================================================
+# 5. GRAFICOS EXPLORATORIOS EM R BASE (BARRAS, HISTOGRAMA, BOXPLOT E DISPERSAO)
+# ==============================================================================
+# (B) Distribuicao: histograma da idade
+hist(
+  saude$IDADE,
+  breaks = 12,
+  main = "Distribuicao da Idade dos Pacientes",
+  xlab = "Idade (anos)",
+  ylab = "Frequencia",
+  col = "#10B981",
+  border = "white"
+)
+
+# (C) Comparacao e quartis: boxplot de DIAS_PERM por MORTE
+boxplot(
+  DIAS_PERM ~ MORTE,
+  data = saude,
+  main = "Dias de Permanencia por Desfecho (MORTE)",
+  xlab = "Morte (0 = nao, 1 = sim)",
+  ylab = "Dias de Permanencia",
+  col = c("#A7F3D0", "#FDE68A")
+)
+
+# (D) Dispersao: relacao entre DIAS_PERM e VAL_TOT com reta linear
+plot(
+  saude$DIAS_PERM,
+  saude$VAL_TOT,
+  main = "Dispersao: Dias de Permanencia vs. Valor Total",
+  xlab = "Dias de Permanencia",
+  ylab = "Valor Total (R$)",
+  pch = 19,
+  col = rgb(16/255, 185/255, 129/255, 0.5)
+)
+abline(lm(VAL_TOT ~ DIAS_PERM, data = saude), col = "#EF4444", lwd = 2)
+
+# ==============================================================================
+# 6. AGREGACAO DIARIA (SAUDE + AMBIENTE) E EXPLORACAO DE CONTAGENS
+# ==============================================================================
+saude$data_dia <- as_date(saude$data)
+amb$data_dia   <- as_date(amb$data)
+
+# Se cada linha ja for 1 caso e nao houver coluna 'casos', use:
+# casos_dia <- aggregate(IDADE ~ data_dia, data = saude, FUN = function(x) sum(!is.na(x)))
+casos_dia <- aggregate(casos ~ data_dia, data = saude, FUN = sum, na.rm = TRUE)
+pm25_dia  <- aggregate(pm25 ~ data_dia, data = amb, FUN = mean, na.rm = TRUE)
+t_dia     <- aggregate(t ~ data_dia, data = amb, FUN = mean, na.rm = TRUE)
+
+base_dia <- merge(casos_dia, pm25_dia, by = "data_dia", all = TRUE)
+base_dia <- merge(base_dia, t_dia, by = "data_dia", all = TRUE)
+base_dia <- base_dia[order(base_dia$data_dia), ]
+
+head(base_dia)
+colSums(is.na(base_dia))
+
+# Graficos em R base: distribuicao das contagens e boxplot por grupo de PM2.5
+barplot(
+  table(cut(base_dia$casos, breaks = 10)),
+  main = "Distribuicao dos Casos Diarios",
+  xlab = "Faixas de casos/dia",
+  ylab = "Frequencia (dias)",
+  col = "#10B981",
+  las = 2,
+  cex.names = 0.8
+)
+
+# ==============================================================================
+# 7. VISUALIZACOES COM GGPLOT2 (SERIE TEMPORAL, BOXPLOT E DISPERSAO)
+# ==============================================================================
+library(ggplot2)
+
+# (A) Serie temporal diaria de casos
+ggplot(base_dia, aes(x = data_dia, y = casos)) +
+  geom_line(color = "#10B981", linewidth = 0.8, na.rm = TRUE) +
+  geom_point(size = 1.5, alpha = 0.6, color = "#065F46", na.rm = TRUE) +
+  labs(
+    title = "Evolucao Diaria de Casos",
+    x = "Data",
+    y = "Numero de casos"
+  ) +
+  theme_minimal()
+
+# (B) Boxplot de PM2.5 por mes (sazonalidade)
+amb$mes <- factor(month(amb$data_dia, label = TRUE, abbr = TRUE))
+
+ggplot(amb, aes(x = mes, y = pm25, fill = mes)) +
+  geom_boxplot(alpha = 0.75, show.legend = FALSE, na.rm = TRUE) +
+  labs(
+    title = "Distribuicao Mensal de PM2.5",
+    x = "Mes",
+    y = "PM2.5"
+  ) +
+  theme_minimal()
+
+# (C) Dispersao diaria: PM2.5 vs. Casos diarios
+ggplot(base_dia, aes(x = pm25, y = casos)) +
+  geom_point(size = 2, alpha = 0.65, color = "#2563EB", na.rm = TRUE) +
+  geom_smooth(method = "lm", se = FALSE, linetype = "dashed", color = "#EF4444", na.rm = TRUE) +
+  geom_smooth(method = "loess", se = FALSE, color = "#0D9488", na.rm = TRUE) +
+  labs(
+    title = "Relacao Diaria entre PM2.5 e Casos",
+    x = "PM2.5 medio diario",
+    y = "Casos diarios"
+  ) +
+  theme_minimal()
     
 <div class="lesson-footer">
     <a href="index.html?page=lesson5">← Anterior: 06. Modelos de regressão</a>
