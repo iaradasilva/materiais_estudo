@@ -14,101 +14,266 @@
 <p style="text-align: justify;"><strong style="font-weight: 700;">Nota:</strong> O script a seguir está completo com todas as análises que faremos na aula, a ideia é utilizá-lo caso haja dúvidas ou erro, mas é recomendado tentar ir fazendo junto na aula.</p>
 
 <pre><code># ==============================================================================
-# PROJETO PRÁTICO - DIA 1: CONCEITOS BÁSICOS DE R E ANÁLISE EXPLORATÓRIA
-# ==============================================================================
-
+################################################################################
 rm(list = ls())
+ls()
 
+# ==============================================================================
+# 1. CARREGAR PACOTES
+# ==============================================================================
 library(dplyr)
 library(readr)
 library(lubridate)
 library(ggplot2)
 
-# 1. Carregar os dados (ajuste o caminho se salvar em outra pasta)
-pasta &lt;- "C:/Users/iara_/Desktop/pos-doc/curso_dados"
+# ==============================================================================
+# 1. CARREGAR DADOS 
+# ==============================================================================
+usar_dados_reais <- FALSE
+pasta <- "C:/Users/iara_/Desktop/pos-doc/curso_dados"
 
-saude &lt;- read_csv(
-  file.path(pasta, "dado_saude.csv"),
-  show_col_types = FALSE
-)
+if (usar_dados_reais) {
+  saude <- read_csv(file.path(pasta, "dado_saude.csv"), show_col_types = FALSE)
+  amb   <- read_csv(file.path(pasta, "dado_ibirapuera.csv"), show_col_types = FALSE)
 
-amb &lt;- read_csv(
-  file.path(pasta, "dado_ibirapuera.csv"),
-  show_col_types = FALSE
-)
+  # AJUSTE AQUI OS NOMES DAS SUAS COLUNAS APÓS VER O glimpse():
+  # Exemplo de junção por data e padronização de nomes:
+  # df <- saude %>%
+  #   mutate(data = as_date(data)) %>%
+  #   inner_join(amb %>% mutate(data = as_date(data)), by = "data") %>%
+  #   rename(
+  #     casos = casos,
+  #     pop   = pop,
+  #     pm25  = pm25,
+  #     temp  = temp,
+  #     grupo = grupo
+  #   )
+} else {
+  set.seed(2026)
+  n <- 365
+  datas <- seq.Date(as.Date("2025-01-01"), by = "day", length.out = n)
+  dia_ano <- yday(datas)
 
-# 2. Conhecer estrutura, dimensões e primeiras linhas
-dim(saude)
-dim(amb)
-glimpse(saude)
-glimpse(amb)
-head(saude)
-head(amb)
+  # Preditor ambiental: PM2,5 com sazonalidade e alguns picos extremos
+  pm25 <- round(14 + 7 * cos(2 * pi * (dia_ano - 160) / 365) +
+                  rlnorm(n, meanlog = 0.25, sdlog = 0.45), 1)
+  pm25[c(42, 198, 241)] <- c(68.5, 74.2, 81.0) # picos para testar outliers
 
-# 3. Verificar valores ausentes (NA)
-colSums(is.na(saude))
-colSums(is.na(amb))
+  # Temperatura média diária (°C) com curva sazonal
+  temp <- round(21 + 5.5 * sin(2 * pi * (dia_ano - 280) / 365) + rnorm(n, 0, 2.2), 1)
 
-# 4. Resumo numérico geral e por grupo
-summary(select(saude, where(is.numeric)))
-summary(select(amb, where(is.numeric)))
+  # Categoria / grupo (ex.: faixa etária ou estação/regime)
+  estacao <- factor(case_when(
+    month(datas) %in% c(12, 1, 2) ~ "Verão",
+    month(datas) %in% c(3, 4, 5) ~ "Outono",
+    month(datas) %in% c(6, 7, 8) ~ "Inverno",
+    TRUE ~ "Primavera"
+  ), levels = c("Verão", "Outono", "Inverno", "Primavera"))
 
-# 5. Medidas de tendência central, posição e dispersão
-# Exemplo para variáveis numéricas (ajuste os nomes das colunas conforme a base):
-vars_num_saude &lt;- names(select(saude, where(is.numeric)))
-if (length(vars_num_saude) &gt; 0) {
-  v &lt;- saude[[vars_num_saude[1]]]
-  cat("Variável:", vars_num_saude[1], "\n")
-  cat("Média:", round(mean(v, na.rm = TRUE), 2),
-      "| DP:", round(sd(v, na.rm = TRUE), 2), "\n")
-  cat("Mediana:", round(median(v, na.rm = TRUE), 2),
-      "| IIQ:", round(IQR(v, na.rm = TRUE), 2), "\n")
-  print(quantile(v, probs = c(0, 0.25, 0.5, 0.75, 1), na.rm = TRUE))
-}
+  pop <- rep(120000, n)
 
-# 6. Frequências, distribuição, boxplot e dispersão
-cols_cat_saude &lt;- names(select(saude, where(~ is.character(.x) || is.factor(.x))))
-if (length(cols_cat_saude) &gt; 0) {
-  tab_freq &lt;- table(saude[[cols_cat_saude[1]]], useNA = "ifany")
-  print(tab_freq)
-  barplot(
-    tab_freq,
-    main = paste("Frequência de", cols_cat_saude[1]),
-    ylab = "Frequência absoluta",
-    col = "#10B981"
+  # Desfecho de contagem com sobredispersão (Gamma-Poisson) para regressão futura
+  taxa_esperada <- (12 / 100000) * exp(0.012 * pm25 + 0.0004 * (temp - 21)^2)
+  mult_disp <- rgamma(n, shape = 9, rate = 9)
+  casos <- rpois(n, lambda = pop * taxa_esperada * mult_disp)
+
+  df <- data.frame(
+    data = datas,
+    estacao = estacao,
+    pop = pop,
+    pm25 = pm25,
+    temp = temp,
+    casos = casos,
+    taxa_100k = round((casos / pop) * 100000, 2)
   )
 }
 
-if (length(vars_num_saude) &gt;= 2) {
-  x1 &lt;- saude[[vars_num_saude[1]]]
-  x2 &lt;- saude[[vars_num_saude[2]]]
+# ==============================================================================
+# 2. MEDIDAS DE TENDÊNCIA CENTRAL, POSIÇÃO E DISPERSÃO
+# ==============================================================================
+vars_num <- c("casos", "taxa_100k", "pm25", "temp")
 
-  hist(
-    x1,
-    breaks = 20,
-    main = paste("Distribuição de", vars_num_saude[1]),
-    xlab = vars_num_saude[1],
-    ylab = "Frequência",
-    col = "#A7F3D0",
-    border = "#065F46"
+tabela_descritiva <- lapply(vars_num, function(col) {
+  v <- df[[col]]
+  v_clean <- v[!is.na(v)]
+  media <- mean(v_clean)
+  dp    <- sd(v_clean)
+
+  data.frame(
+    variavel       = col,
+    n_validos      = length(v_clean),
+    n_na           = sum(is.na(v)),
+    minimo         = min(v_clean),
+    p05            = unname(quantile(v_clean, 0.05)),
+    q1_p25         = unname(quantile(v_clean, 0.25)),
+    mediana_p50    = median(v_clean),
+    q3_p75         = unname(quantile(v_clean, 0.75)),
+    p95            = unname(quantile(v_clean, 0.95)),
+    maximo         = max(v_clean),
+    amplitude      = max(v_clean) - min(v_clean),
+    iiq            = IQR(v_clean),
+    media          = round(media, 2),
+    dp             = round(dp, 2),
+    variancia      = round(var(v_clean), 2),
+    cv_pct         = round((dp / media) * 100, 1),
+    razao_var_med  = round(var(v_clean) / media, 2),
+    stringsAsFactors = FALSE
+  )
+}) %>% bind_rows()
+
+cat("=== TABELA DESCRITIVA COMPLETA ===\n")
+print(tabela_descritiva, row.names = FALSE)
+
+# Resumo por categoria (útil para checar diferenças entre grupos antes do modelo)
+resumo_por_grupo <- df %>%
+  group_by(estacao) %>%
+  summarise(
+    n_dias         = n(),
+    total_casos    = sum(casos, na.rm = TRUE),
+    mediana_casos  = median(casos, na.rm = TRUE),
+    iiq_casos      = IQR(casos, na.rm = TRUE),
+    media_casos    = round(mean(casos, na.rm = TRUE), 2),
+    dp_casos       = round(sd(casos, na.rm = TRUE), 2),
+    mediana_pm25   = median(pm25, na.rm = TRUE),
+    iiq_pm25       = IQR(pm25, na.rm = TRUE),
+    media_temp     = round(mean(temp, na.rm = TRUE), 1),
+    .groups = "drop"
   )
 
-  boxplot(
-    x1,
-    main = paste("Boxplot de", vars_num_saude[1]),
-    ylab = vars_num_saude[1],
-    col = "#BFDBFE"
+cat("\n=== RESUMO POR ESTAÇÃO / GRUPO ===\n")
+print(resumo_por_grupo, row.names = FALSE)
+
+# ==============================================================================
+# 3. TABELA DE FREQUÊNCIAS (CATEGÓRICA E FAIXAS DE EXPOSIÇÃO)
+# ==============================================================================
+freq_estacao <- df %>%
+  count(estacao, name = "freq_absoluta") %>%
+  mutate(
+    freq_relativa_pct = round(freq_absoluta / sum(freq_absoluta) * 100, 1),
+    freq_acum_pct     = cumsum(freq_relativa_pct)
   )
 
-  plot(
-    x1, x2,
-    main = paste("Dispersão:", vars_num_saude[1], "vs.", vars_num_saude[2]),
-    xlab = vars_num_saude[1],
-    ylab = vars_num_saude[2],
-    pch = 19,
-    col = "#2563EB"
+cat("\n=== FREQUÊNCIA POR ESTAÇÃO ===\n")
+print(freq_estacao, row.names = FALSE)
+
+# Frequência por faixas de PM2,5 (ajuda a ver não linearidade antes do GAM/GLM)
+df <- df %>%
+  mutate(
+    faixa_pm25 = cut(
+      pm25,
+      breaks = c(-Inf, 15, 25, 37.5, Inf),
+      labels = c("<= 15", "15.1 - 25", "25.1 - 37.5", "> 37.5"),
+      right = TRUE
+    )
   )
-}
+
+freq_pm25 <- df %>%
+  group_by(faixa_pm25) %>%
+  summarise(
+    n_dias        = n(),
+    pct_dias      = round(n() / nrow(df) * 100, 1),
+    media_casos   = round(mean(casos, na.rm = TRUE), 2),
+    mediana_casos = median(casos, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+cat("\n=== FREQUÊNCIA E DESFECHO POR FAIXA DE PM2,5 ===\n")
+print(freq_pm25, row.names = FALSE)
+
+# ==============================================================================
+# 4. GRÁFICOS EXPLORATÓRIOS (BARRAS, DISTRIBUIÇÃO, BOXPLOT E DISPERSÃO)
+# ==============================================================================
+
+# (A) Gráfico de barras: frequência de dias por estação
+p_barras <- ggplot(freq_estacao, aes(x = estacao, y = freq_absoluta, fill = estacao)) +
+  geom_col(width = 0.65, show.legend = FALSE) +
+  geom_text(aes(label = paste0(freq_absoluta, "\n(", freq_relativa_pct, "%)")),
+            vjust = -0.25, size = 3.5) +
+  expand_limits(y = max(freq_estacao$freq_absoluta) * 1.18) +
+  labs(
+    title = "Frequência de Observações por Estação",
+    x = "Estação",
+    y = "Frequência absoluta (dias)"
+  ) +
+  theme_minimal()
+print(p_barras)
+
+# (B) Distribuição: histograma + curva de densidade do desfecho (casos)
+p_dist_casos <- ggplot(df, aes(x = casos)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 20,
+                 fill = "#10B981", color = "white", alpha = 0.75) +
+  geom_density(color = "#065F46", linewidth = 1.1) +
+  geom_vline(xintercept = mean(df$casos), color = "#DC2626", linetype = "dashed", linewidth = 1) +
+  geom_vline(xintercept = median(df$casos), color = "#1D4ED8", linetype = "dotted", linewidth = 1.2) +
+  labs(
+    title = "Distribuição dos Casos Diários",
+    subtitle = "Linha tracejada vermelha: Média | Linha pontilhada azul: Mediana",
+    x = "Número de casos",
+    y = "Densidade"
+  ) +
+  theme_minimal()
+print(p_dist_casos)
+
+# Distribuição de PM2,5 (para verificar assimetria e cauda à direita)
+p_dist_pm25 <- ggplot(df, aes(x = pm25)) +
+  geom_histogram(bins = 25, fill = "#3B82F6", color = "white", alpha = 0.8) +
+  labs(
+    title = "Distribuição de PM2,5",
+    x = "PM2,5",
+    y = "Frequência (dias)"
+  ) +
+  theme_minimal()
+print(p_dist_pm25)
+
+# (C) Boxplot: taxa de casos por estação (comparação de mediana, IIQ e outliers)
+p_box <- ggplot(df, aes(x = estacao, y = taxa_100k, fill = estacao)) +
+  geom_boxplot(alpha = 0.75, outlier.color = "#DC2626", outlier.size = 2, show.legend = FALSE) +
+  labs(
+    title = "Taxa Diária por 100 mil hab. por Estação",
+    subtitle = "Caixa: Q1–Q3 (IIQ) | Linha interna: Mediana | Pontos vermelhos: Outliers",
+    x = "Estação",
+    y = "Taxa por 100.000 hab."
+  ) +
+  theme_minimal()
+print(p_box)
+
+# (D) Dispersão: preditores vs. desfecho + tendência suavizada (LOESS)
+# Ajuda a enxergar se a relação é linear ou curva antes de escolher GLM vs. GAM
+p_disp_pm25 <- ggplot(df, aes(x = pm25, y = taxa_100k)) +
+  geom_point(alpha = 0.55, color = "#0F766E", size = 2) +
+  geom_smooth(method = "loess", se = TRUE, color = "#DC2626", fill = "#FCA5A5", alpha = 0.25) +
+  labs(
+    title = "Dispersão: PM2,5 vs. Taxa por 100 mil hab.",
+    subtitle = "Curva LOESS indica tendência não linear / comportamento nas caudas",
+    x = "PM2,5",
+    y = "Taxa por 100.000 hab."
+  ) +
+  theme_minimal()
+print(p_disp_pm25)
+
+p_disp_temp <- ggplot(df, aes(x = temp, y = taxa_100k)) +
+  geom_point(alpha = 0.55, color = "#2563EB", size = 2) +
+  geom_smooth(method = "loess", se = TRUE, color = "#D97706", fill = "#FDE68A", alpha = 0.25) +
+  labs(
+    title = "Dispersão: Temperatura vs. Taxa por 100 mil hab.",
+    subtitle = "Útil para identificar efeitos em 'U' ou não lineares (candidato a spline no GAM)",
+    x = "Temperatura (°C)",
+    y = "Taxa por 100.000 hab."
+  ) +
+  theme_minimal()
+print(p_disp_temp)
+
+# ==============================================================================
+# 5. CHECKLIST RÁPIDO ANTES DA REGRESSÃO DA PRÓXIMA AULA
+# ==============================================================================
+cat("\n=== DIAGNÓSTICO PRÉ-REGRESSÃO ===\n")
+cat("1. Razão Variância/Média de 'casos':",
+    round(var(df$casos, na.rm = TRUE) / mean(df$casos, na.rm = TRUE), 2),
+    "(se >> 1, avaliar Binomial Negativa além de Poisson)\n")
+cat("2. Correlação de Spearman (PM2,5 vs taxa_100k):",
+    round(cor(df$pm25, df$taxa_100k, method = "spearman", use = "complete.obs"), 3), "\n")
+cat("3. Correlação de Spearman (Temp vs taxa_100k):",
+    round(cor(df$temp, df$taxa_100k, method = "spearman", use = "complete.obs"), 3), "\n")
 </code></pre>
 
 <div class="lesson-footer">
