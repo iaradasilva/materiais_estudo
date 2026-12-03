@@ -13,8 +13,7 @@
 
 <p style="text-align: justify;"><strong style="font-weight: 700;">Nota:</strong> O script a seguir está completo com todas as análises que faremos na aula, a ideia é utilizá-lo caso haja dúvidas ou erro, mas é recomendado tentar ir fazendo junto na aula.</p>
 
-<pre><code># ==============================================================================
-################################################################################
+<pre><code>################################################################################
 # ANALISE EXPLORATORIA E DESCRITIVA - DADOS DE SAUDE E AMBIENTAIS
 ################################################################################
 
@@ -25,9 +24,9 @@ library(dplyr)
 library(lubridate)
 library(ggplot2)
 
-pasta <- "C:/Users/iara_/Desktop/pos-doc/curso_dados"
+pasta &lt;- "C:/Users/iara_/Desktop/pos-doc/curso_dados"
 
-saude <- read.table(
+saude &lt;- read.table(
   file.path(pasta, "dado_saude.csv"),
   header = TRUE,
   sep = ",",
@@ -35,7 +34,7 @@ saude <- read.table(
   stringsAsFactors = FALSE
 )
 
-amb <- read.table(
+amb &lt;- read.table(
   file.path(pasta, "dado_ibirapuera.csv"),
   header = TRUE,
   sep = ",",
@@ -168,15 +167,15 @@ cor(saude$DIAS_PERM, saude$VAL_TOT, method = "pearson", use = "complete.obs")
 cor(saude$DIAS_PERM, saude$VAL_TOT, method = "spearman", use = "complete.obs")
 
 # 8. Relacao ambiental x saude por data (gancho para regressao)
-saude$data_dia <- as_date(saude$data)
-amb$data_dia <- as_date(amb$data)
+saude$data_dia &lt;- as_date(saude$data)
+amb$data_dia &lt;- as_date(amb$data)
 
-pm25_dia <- aggregate(pm25 ~ data_dia, data = amb, FUN = function(x) mean(x, na.rm = TRUE))
-t_dia <- aggregate(t ~ data_dia, data = amb, FUN = function(x) mean(x, na.rm = TRUE))
-casos_dia <- aggregate(casos ~ data_dia, data = saude, FUN = function(x) sum(x, na.rm = TRUE))
+pm25_dia &lt;- aggregate(pm25 ~ data_dia, data = amb, FUN = function(x) mean(x, na.rm = TRUE))
+t_dia &lt;- aggregate(t ~ data_dia, data = amb, FUN = function(x) mean(x, na.rm = TRUE))
+casos_dia &lt;- aggregate(casos ~ data_dia, data = saude, FUN = function(x) sum(x, na.rm = TRUE))
 
-base_dia <- merge(casos_dia, pm25_dia, by = "data_dia", all = TRUE)
-base_dia <- merge(base_dia, t_dia, by = "data_dia", all = TRUE)
+base_dia &lt;- merge(casos_dia, pm25_dia, by = "data_dia", all = TRUE)
+base_dia &lt;- merge(base_dia, t_dia, by = "data_dia", all = TRUE)
 
 ggplot(base_dia, aes(x = pm25, y = casos)) +
   geom_point(alpha = 0.4, color = "#0284C7") +
@@ -194,12 +193,11 @@ ggplot(base_dia, aes(x = t, y = casos)) +
   theme_minimal()
 
 cor(base_dia$t, base_dia$casos, method = "pearson", use = "complete.obs")
-cor(base_dia$t, base_dia$casos, method = "spearman", use = "complete.obs")
+cor(base_dia$t, base_dia$casos, method = "spearman", use = "complete.obs")</code></pre>
 
 <p style="text-align: justify;"><strong style="font-weight: 700;">Nota:</strong> O script a seguir é o extra que usamos no dia 1.</p>
 
-<pre><code># ==============================================================================
-################################################################################
+<pre><code>################################################################################
 # ANALISE EXPLORATORIA E DESCRITIVA - PRATICA DE CURSO
 # Bases: saude (dado_saude.csv) e amb (dado_ibirapuera.csv)
 ################################################################################
@@ -211,9 +209,9 @@ library(dplyr)     # Manipulacao e inspecao de dados
 library(lubridate) # Manipulacao de datas
 library(ggplot2)   # Graficos estatisticos
 
-pasta <- "C:/Users/iara_/Desktop/pos-doc/curso_dados"
+pasta &lt;- "C:/Users/iara_/Desktop/pos-doc/curso_dados"
 
-saude <- read.table(
+saude &lt;- read.table(
   file.path(pasta, "dado_saude.csv"),
   header = TRUE,
   sep = ",",
@@ -221,7 +219,7 @@ saude <- read.table(
   stringsAsFactors = FALSE
 )
 
-amb <- read.table(
+amb &lt;- read.table(
   file.path(pasta, "dado_ibirapuera.csv"),
   header = TRUE,
   sep = ",",
@@ -245,7 +243,7 @@ colSums(is.na(amb))
 # ==============================================================================
 # 3. MEDIDAS DE POSICAO E DISPERSAO (VARIAVEIS CONTINUAS)
 # ==============================================================================
-x <- saude$IDADE
+x &lt;- saude$IDADE
 
 mean(x, na.rm = TRUE)
 median(x, na.rm = TRUE)
@@ -323,18 +321,18 @@ abline(lm(VAL_TOT ~ DIAS_PERM, data = saude), col = "#EF4444", lwd = 2)
 # ==============================================================================
 # 6. AGREGACAO DIARIA (SAUDE + AMBIENTE) E EXPLORACAO DE CONTAGENS
 # ==============================================================================
-saude$data_dia <- as_date(saude$data)
-amb$data_dia   <- as_date(amb$data)
+saude$data_dia &lt;- as_date(saude$data)
+amb$data_dia &lt;- as_date(amb$data)
 
 # Se cada linha ja for 1 caso e nao houver coluna 'casos', use:
-# casos_dia <- aggregate(IDADE ~ data_dia, data = saude, FUN = function(x) sum(!is.na(x)))
-casos_dia <- aggregate(casos ~ data_dia, data = saude, FUN = sum, na.rm = TRUE)
-pm25_dia  <- aggregate(pm25 ~ data_dia, data = amb, FUN = mean, na.rm = TRUE)
-t_dia     <- aggregate(t ~ data_dia, data = amb, FUN = mean, na.rm = TRUE)
+# casos_dia &lt;- aggregate(IDADE ~ data_dia, data = saude, FUN = function(x) sum(!is.na(x)))
+casos_dia &lt;- aggregate(casos ~ data_dia, data = saude, FUN = sum, na.rm = TRUE)
+pm25_dia &lt;- aggregate(pm25 ~ data_dia, data = amb, FUN = mean, na.rm = TRUE)
+t_dia &lt;- aggregate(t ~ data_dia, data = amb, FUN = mean, na.rm = TRUE)
 
-base_dia <- merge(casos_dia, pm25_dia, by = "data_dia", all = TRUE)
-base_dia <- merge(base_dia, t_dia, by = "data_dia", all = TRUE)
-base_dia <- base_dia[order(base_dia$data_dia), ]
+base_dia &lt;- merge(casos_dia, pm25_dia, by = "data_dia", all = TRUE)
+base_dia &lt;- merge(base_dia, t_dia, by = "data_dia", all = TRUE)
+base_dia &lt;- base_dia[order(base_dia$data_dia), ]
 
 head(base_dia)
 colSums(is.na(base_dia))
@@ -367,7 +365,7 @@ ggplot(base_dia, aes(x = data_dia, y = casos)) +
   theme_minimal()
 
 # (B) Boxplot de PM2.5 por mes (sazonalidade)
-amb$mes <- factor(month(amb$data_dia, label = TRUE, abbr = TRUE))
+amb$mes &lt;- factor(month(amb$data_dia, label = TRUE, abbr = TRUE))
 
 ggplot(amb, aes(x = mes, y = pm25, fill = mes)) +
   geom_boxplot(alpha = 0.75, show.legend = FALSE, na.rm = TRUE) +
@@ -388,8 +386,8 @@ ggplot(base_dia, aes(x = pm25, y = casos)) +
     x = "PM2.5 medio diario",
     y = "Casos diarios"
   ) +
-  theme_minimal()
-    
+  theme_minimal()</code></pre>
+
 <div class="lesson-footer">
     <a href="index.html?page=lesson5">← Anterior: 06. Modelos de regressão</a>
     <a href="index.html?page=cronograma">Voltar ao Cronograma →</a>
