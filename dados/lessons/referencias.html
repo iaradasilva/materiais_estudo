@@ -5,7 +5,7 @@
 <p style="text-align: justify;"><strong style="font-weight: 700;">Esta página reúne referências bibliográficas, documentações técnicas e bases de dados</strong> utilizadas na construção do curso <strong style="font-weight: 700;">Análise de Dados e Modelagem Estatística Aplicada à Saúde</strong>, para aprofundamento teórico e consulta durante a prática em R.</p>
 
 <div class="callout callout-tip" style="text-align: justify;">
-    💡 <strong style="font-weight: 700;">Orientação de Estudo:</strong> Utilize as documentações oficiais dos pacotes para consultar argumentos de funções (como <code>family</code>, <code>offset</code>, <code>s()</code> e <code>method = "REML"</code>) e as referências metodológicas para fundamentar a escolha e a interpretação dos modelos em análises epidemiológicas.
+    💡 <strong style="font-weight: 700;">Orientação de Estudo:</strong> Utilize as documentações oficiais dos pacotes para consultar argumentos de funções (como <code>family</code>, <code>offset</code>, <code>s()</code> e <code>method = "REML"</code>) e as referências metodológicas e artigos aplicados para fundamentar a escolha e a interpretação dos modelos em análises epidemiológicas e ambientais.
 </div>
 
 <h2>1. Software R e Pacotes Principais</h2>
@@ -22,20 +22,27 @@
 
 <ul style="text-align: justify;">
     <li><strong style="font-weight: 700;">DATASUS / Ministério da Saúde:</strong> sistemas de informações em saúde (como morbidade hospitalar e mortalidade) utilizados em análises epidemiológicas e de séries temporais — <a href="https://datasus.saude.gov.br/" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">datasus.saude.gov.br</a>.</li>
-    <li><strong style="font-weight: 700;">Plataforma EasySUS:</strong> ferramenta de apoio ao acesso e à organização de dados em saúde apresentada no curso para estruturar bases analíticas.</li>
-    <li><strong style="font-weight: 700;">Dados ambientais e meteorológicos:</strong> bases de referência utilizadas nas etapas exploratórias e de modelagem (como os arquivos <code>dado_saude.csv</code> e <code>dado_ibirapuera.csv</code> disponibilizados na atividade prática <code>6.1</code>).</li>
+    <li><strong style="font-weight: 700;">Plataforma EasySUS:</strong> ferramenta de apoio ao acesso e à organização de dados em saúde apresentada no curso para estruturar bases analíticas — registro no Zenodo: <a href="https://zenodo.org/records/22919968" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">zenodo.org/records/22919968</a>.</li>
+    <li><strong style="font-weight: 700;">Dados ambientais e meteorológicos:</strong> bases de referência utilizadas nas etapas exploratórias e de modelagem (como os arquivos <code>dado_saude.csv</code> e <code>dado_ibirapuera.csv</code> disponibilizados na atividade prática <code>6.1</code>) e dados de monitoramento da qualidade do ar via <strong style="font-weight: 700;">CETESB — Sistema QUALAR</strong>: <a href="https://www.cetesb.sp.gov.br/cetesb/qualidade_ambiental/ar/qualar" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">cetesb.sp.gov.br/cetesb/qualidade_ambiental/ar/qualar</a>.</li>
 </ul>
 
-<h2>3. Referências Metodológicas</h2>
+<h2>3. Referências Metodológicas (GLM, Contagens e GAM)</h2>
 
 <ul style="text-align: justify;">
-   <li><strong style="font-weight: 700;">Wickham, H., Çetinkaya-Rundel, M., &amp; Grolemund, G. (2023).</strong> <em>R for Data Science</em> (2nd ed.). O'Reilly Media — <a href="https://r4ds.hadley.nz/" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">r4ds.hadley.nz</a>.</li>
+    <li><strong style="font-weight: 700;">Wood, S. N. (2017).</strong> <em>Generalized Additive Models: An Introduction with R</em> (2nd ed.). Chapman and Hall/CRC. Referência central para especificação de termos suaves <code>s()</code>, graus de liberdade efetivos (<code>edf</code>) e diagnóstico em GAM.</li>
+    <li><strong style="font-weight: 700;">Hilbe, J. M. (2014).</strong> <em>Modeling Count Data</em>. Cambridge University Press. Abordagem sistemática sobre regressão de Poisson, avaliação de sobredispersão e modelos binomiais negativos.</li>
+    <li><strong style="font-weight: 700;">McCullagh, P., &amp; Nelder, J. A. (1989).</strong> <em>Generalized Linear Models</em> (2nd ed.). Chapman and Hall/CRC. Formulação clássica da família exponencial, funções de ligação e preditores lineares.</li>
+    <li><strong style="font-weight: 700;">Wickham, H., Çetinkaya-Rundel, M., &amp; Grolemund, G. (2023).</strong> <em>R for Data Science</em> (2nd ed.). O'Reilly Media — <a href="https://r4ds.hadley.nz/" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">r4ds.hadley.nz</a>.</li>
 </ul>
 
-<h2>4. Artigos relevantes</h2>
+<h2>4. Artigos Relevantes</h2>
 
 <ul style="text-align: justify;">
-   <li><strong style="font-weight: 700;">Wickham, H., Çetinkaya-Rundel, M., &amp; Grolemund, G. (2023).</strong> <em>R for Data Science</em> (2nd ed.). O'Reilly Media — <a href="https://r4ds.hadley.nz/" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">r4ds.hadley.nz</a>.</li>
+    <li><strong style="font-weight: 700;">Scientific Reports (Nature Portfolio, 2026):</strong> <a href="https://www.nature.com/articles/s41598-026-39558-5" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">nature.com/articles/s41598-026-39558-5</a>.</li>
+    <li><strong style="font-weight: 700;">Revista Brasileira de Geografia Física (RBGF):</strong> <a href="https://doi.org/10.26848/rbgf.v15.2.p670-681" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">doi.org/10.26848/rbgf.v15.2.p670-681</a>.</li>
+    <li><strong style="font-weight: 700;">Environmental Research (2020):</strong> <em>How socio-economic and atmospheric variables impact COVID-19 and influenza outbreaks in tropical and subtropical regions of Brazil</em> — <a href="https://doi.org/10.1016/j.envres.2020.110184" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">doi.org/10.1016/j.envres.2020.110184</a>.</li>
+    <li><strong style="font-weight: 700;">Environmental Health (2020):</strong> <em>Risk assessment of temperature and air pollutants on hospitalizations for mental and behavioral disorders in Curitiba, Brazil</em> — <a href="https://doi.org/10.1186/s12940-020-00606-w" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">doi.org/10.1186/s12940-020-00606-w</a>.</li>
+    <li><strong style="font-weight: 700;">Atmospheric Pollution Research (2017):</strong> <em>Negative Binomial regression model for analysis of the relationship between hospitalization and air pollution</em> — <a href="https://doi.org/10.1016/j.apr.2017.10.010" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">doi.org/10.1016/j.apr.2017.10.010</a>.</li>
 </ul>
 
 <div class="lesson-footer">
