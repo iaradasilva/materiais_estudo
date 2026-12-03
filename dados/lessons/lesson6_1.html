@@ -1,0 +1,117 @@
+<span class="badge badge-green">Dia 1 • Relembrando conceitos básicos de R e conhecendo os dados</span>
+
+<h1>6.1. Projeto prático - Dia 1</h1>
+
+<p style="text-align: justify;"><strong style="font-weight: 700;">Nesta aula, vamos usar uma planilha de dados pronta para analisar os dados de forma exploratória, passando pelos conceitos e sua interpretação, enquanto nos familiarizamos com comandos básicos de R.</strong></p>
+
+<div class="download-box">
+    <strong style="font-weight: 700;">Dataset para prática em sala:</strong> Baixe as planilhas em <code>materiais_estudo/dados/data/</code> para acompanhar a análise exploratória no R:
+    <br>
+    <a href="./data/dado_saude.csv" download="dado_saude.csv" class="btn-download">⬇️ Baixar dado_saude.csv</a>
+    <a href="./data/dado_ibirapuera.csv" download="dado_ibirapuera.csv" class="btn-download" style="margin-left: 8px;">⬇️ Baixar dado_ibirapuera.csv</a>
+</div>
+
+<p style="text-align: justify;"><strong style="font-weight: 700;">Nota:</strong> O script a seguir está completo com todas as análises que faremos na aula, a ideia é utilizá-lo caso haja dúvidas ou erro, mas é recomendado tentar ir fazendo junto na aula.</p>
+
+<pre><code># ==============================================================================
+# PROJETO PRÁTICO - DIA 1: CONCEITOS BÁSICOS DE R E ANÁLISE EXPLORATÓRIA
+# ==============================================================================
+
+rm(list = ls())
+
+library(dplyr)
+library(readr)
+library(lubridate)
+library(ggplot2)
+
+# 1. Carregar os dados (ajuste o caminho se salvar em outra pasta)
+pasta &lt;- "C:/Users/iara_/Desktop/pos-doc/curso_dados"
+
+saude &lt;- read_csv(
+  file.path(pasta, "dado_saude.csv"),
+  show_col_types = FALSE
+)
+
+amb &lt;- read_csv(
+  file.path(pasta, "dado_ibirapuera.csv"),
+  show_col_types = FALSE
+)
+
+# 2. Conhecer estrutura, dimensões e primeiras linhas
+dim(saude)
+dim(amb)
+glimpse(saude)
+glimpse(amb)
+head(saude)
+head(amb)
+
+# 3. Verificar valores ausentes (NA)
+colSums(is.na(saude))
+colSums(is.na(amb))
+
+# 4. Resumo numérico geral e por grupo
+summary(select(saude, where(is.numeric)))
+summary(select(amb, where(is.numeric)))
+
+# 5. Medidas de tendência central, posição e dispersão
+# Exemplo para variáveis numéricas (ajuste os nomes das colunas conforme a base):
+vars_num_saude &lt;- names(select(saude, where(is.numeric)))
+if (length(vars_num_saude) &gt; 0) {
+  v &lt;- saude[[vars_num_saude[1]]]
+  cat("Variável:", vars_num_saude[1], "\n")
+  cat("Média:", round(mean(v, na.rm = TRUE), 2),
+      "| DP:", round(sd(v, na.rm = TRUE), 2), "\n")
+  cat("Mediana:", round(median(v, na.rm = TRUE), 2),
+      "| IIQ:", round(IQR(v, na.rm = TRUE), 2), "\n")
+  print(quantile(v, probs = c(0, 0.25, 0.5, 0.75, 1), na.rm = TRUE))
+}
+
+# 6. Frequências, distribuição, boxplot e dispersão
+cols_cat_saude &lt;- names(select(saude, where(~ is.character(.x) || is.factor(.x))))
+if (length(cols_cat_saude) &gt; 0) {
+  tab_freq &lt;- table(saude[[cols_cat_saude[1]]], useNA = "ifany")
+  print(tab_freq)
+  barplot(
+    tab_freq,
+    main = paste("Frequência de", cols_cat_saude[1]),
+    ylab = "Frequência absoluta",
+    col = "#10B981"
+  )
+}
+
+if (length(vars_num_saude) &gt;= 2) {
+  x1 &lt;- saude[[vars_num_saude[1]]]
+  x2 &lt;- saude[[vars_num_saude[2]]]
+
+  hist(
+    x1,
+    breaks = 20,
+    main = paste("Distribuição de", vars_num_saude[1]),
+    xlab = vars_num_saude[1],
+    ylab = "Frequência",
+    col = "#A7F3D0",
+    border = "#065F46"
+  )
+
+  boxplot(
+    x1,
+    main = paste("Boxplot de", vars_num_saude[1]),
+    ylab = vars_num_saude[1],
+    col = "#BFDBFE"
+  )
+
+  plot(
+    x1, x2,
+    main = paste("Dispersão:", vars_num_saude[1], "vs.", vars_num_saude[2]),
+    xlab = vars_num_saude[1],
+    ylab = vars_num_saude[2],
+    pch = 19,
+    col = "#2563EB"
+  )
+}
+</code></pre>
+
+<div class="lesson-footer">
+    <a href="index.html?page=lesson5">← Anterior: 06. Modelos de regressão</a>
+    <a href="index.html?page=cronograma">Voltar ao Cronograma →</a>
+</div>
