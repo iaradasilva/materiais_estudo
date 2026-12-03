@@ -77,6 +77,17 @@
             overflow-x: auto;
             font-size: 0.9rem;
         }
+        table.dict-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0 22px;
+        }
+        table.dict-table th,
+        table.dict-table td {
+            border: 1px solid #d1d5db;
+            padding: 8px 12px;
+            text-align: left;
+        }
     </style>
 </head>
 <body>
@@ -102,6 +113,7 @@
                 <ul class="sidebar-menu">
                     <li><a href="index.html?page=cronograma" id="link-cronograma">Cronograma</a></li>
                     <li><a href="index.html?page=instalacao" id="link-instalacao">O que é o software R</a></li>
+                    <li><a href="index.html?page=referencias" id="link-referencias">Referências e materiais</a></li>
                 </ul>
             </div>
 
@@ -115,7 +127,6 @@
                     <li><a href="index.html?page=lesson4" id="link-lesson4">05. Dados de contagem</a></li>
                     <li><a href="index.html?page=lesson5" id="link-lesson5">06. Modelos de regressão</a></li>
                     <li><a href="index.html?page=lesson6_1" id="link-lesson6_1">6.1. Projeto prático</a></li>
-                    <li><a href="index.html?page=referencias" id="link-referencias">Referências e materiais</a></li>
                 </ul>
             </div>
 
@@ -165,30 +176,7 @@
         <!-- Área Principal -->
         <main class="content-area">
             <div class="card-container" id="lesson-content">
-                <span class="badge badge-green">PROGRAMAÇÃO • 3 E 4 DE DEZEMBRO</span>
-                <h1>Cronograma do Curso</h1>
-                <p style="text-align: justify;">O curso <strong style="font-weight: 700;">Análise de Dados e Modelagem Estatística Aplicada à Saúde</strong> será realizado nos dias <strong style="font-weight: 700;">3 e 4 de dezembro, das 9h às 16h</strong>.</p>
-                <h2>Dia 1 — 3 de dezembro (09h às 16h): Ferramentas, Coleta e Exploração</h2>
-                <ul>
-                    <li><strong style="font-weight: 700;">09:00 – 10:00 | Abertura e Plataforma EasySUS:</strong> Apresentação da plataforma EasySUS conduzida pelo <a href="http://lattes.cnpq.br/8703832009420710" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green, #10B981); font-weight: 600;">Mestre Jorge Armando Piscoya Santibañez</a>.</li>
-                    <li><strong style="font-weight: 700;">10:00 – 10:45 | Módulo 01:</strong> Plataforma EasySUS e download de dados do DATASUS (<code>lesson0</code>).</li>
-                    <li><strong style="font-weight: 700;">10:45 – 11:00 | Intervalo</strong></li>
-                    <li><strong style="font-weight: 700;">11:00 – 12:15 | Módulo 02:</strong> Análise exploratória de dados em saúde (<code>lesson1</code>).</li>
-                    <li><strong style="font-weight: 700;">12:15 – 13:30 | Almoço</strong></li>
-                    <li><strong style="font-weight: 700;">13:30 – 15:00 | Módulo 03:</strong> Estatística descritiva aplicada (<code>lesson2</code>).</li>
-                    <li><strong style="font-weight: 700;">15:00 – 15:15 | Intervalo</strong></li>
-                    <li><strong style="font-weight: 700;">15:15 – 16:00 | Prática Guiada:</strong> Exercícios de extração, resumo e exploração inicial no R.</li>
-                </ul>
-                <h2>Dia 2 — 4 de dezembro (09h às 16h): Visualização e Modelagem</h2>
-                <ul>
-                    <li><strong style="font-weight: 700;">09:00 – 10:45 | Módulo 04:</strong> Visualização de dados em saúde (<code>lesson3</code>).</li>
-                    <li><strong style="font-weight: 700;">10:45 – 11:00 | Intervalo</strong></li>
-                    <li><strong style="font-weight: 700;">11:00 – 12:15 | Módulo 05:</strong> Análise de dados de contagem (<code>lesson4</code>).</li>
-                    <li><strong style="font-weight: 700;">12:15 – 13:30 | Almoço</strong></li>
-                    <li><strong style="font-weight: 700;">13:30 – 15:00 | Módulo 06:</strong> Modelos de regressão aplicados à saúde (<code>lesson5</code>).</li>
-                    <li><strong style="font-weight: 700;">15:00 – 15:15 | Intervalo</strong></li>
-                    <li><strong style="font-weight: 700;">15:15 – 16:00 | Fechamento Prático:</strong> Estudo de caso integrado, dúvidas e encerramento.</li>
-                </ul>
+                <p>Carregando conteúdo...</p>
             </div>
         </main>
     </div>
@@ -207,16 +195,18 @@
             if (activeLink) activeLink.classList.add('active');
 
             const contentDiv = document.getElementById('lesson-content');
-            if (page === 'cronograma') return;
 
             try {
-                const response = await fetch(`./lessons/${page}.html?v=5`);
+                const response = await fetch(`./lessons/${page}.html?v=6`, { cache: 'no-store' });
                 if (response.ok) {
                     const htmlText = await response.text();
                     contentDiv.innerHTML = htmlText;
+                } else {
+                    contentDiv.innerHTML = '<p>Não foi possível carregar o conteúdo solicitado.</p>';
                 }
             } catch (err) {
                 console.log('Carregamento via fetch falhou:', err);
+                contentDiv.innerHTML = '<p>Erro ao carregar a página. Verifique se o arquivo existe em <code>./lessons/</code> e se o site está rodando em um servidor local ou hospedado.</p>';
             }
         }
 
