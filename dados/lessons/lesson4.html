@@ -4,10 +4,10 @@
 
 <p style="text-align: justify;"><strong>Dados de contagem</strong> representam o número de ocorrências de um evento em um período de tempo, espaço ou unidade observacional — como número de internações hospitalares por dia, casos notificados por município, atendimentos de emergência por semana ou consultas por paciente.</p>
 
-<p style="text-align: justify;">Diferente de variáveis contínuas (que podem assumir qualquer valor real, inclusive fracionado), contagens são <strong>números inteiros não negativos</strong> ($0, 1, 2, 3, \dots$) e costumam apresentar assimetria à direita, especialmente quando o evento é raro ou concentrado em determinados períodos ou regiões.</p>
+<p style="text-align: justify;">Diferente de variáveis contínuas (que podem assumir qualquer valor real, inclusive fracionado), contagens são <strong>números inteiros não negativos</strong> (0, 1, 2, 3, ...) e costumam apresentar assimetria à direita, especialmente quando o evento é raro ou concentrado em determinados períodos ou regiões.</p>
 
 <div class="callout callout-tip" style="text-align: justify;">
-    💡 <strong>Dica de Estudo:</strong> Ao analisar contagens em saúde, verifique sempre se a variância é semelhante à média (<strong>equidispersão</strong>) ou bem maior que ela (<strong>sobredispersão</strong>) — isso orienta a escolha entre modelos de Poisson, Binomial Negativa e o uso de <em>offset</em> (exposição/população).
+    💡 <strong>Dica de Estudo:</strong> Ao analisar contagens em saúde, verifique sempre se a variância é semelhante à média (<strong>equidispersão</strong>) ou bem maior que ela (<strong>sobredispersão</strong>) — isso orienta a escolha entre as distribuições de Poisson, Binomial Negativa e o uso de <em>offset</em> (exposição/população).
 </div>
 
 <h2>Características Principais e Armadilhas Comuns</h2>
@@ -21,7 +21,7 @@
 
 <h2>Equidispersão vs. Sobredispersão e Papel da Exposição</h2>
 
-<p style="text-align: justify;">Na distribuição de <strong>Poisson</strong>, a média e a variância são iguais ($\mathbb{E}[Y] = \text{Var}(Y) = \lambda$). Quando há variabilidade extra além do esperado pela Poisson, dizemos que há <strong>sobredispersão</strong> ($\text{Var}(Y) > \mathbb{E}[Y]$), cenário em que a <strong>Binomial Negativa</strong> costuma oferecer ajuste mais realista.</p>
+<p style="text-align: justify;">Na distribuição de <strong>Poisson</strong>, a média e a variância são iguais (E(x) = Var(x) = λ). Quando há variabilidade extra além do esperado pela Poisson, dizemos que há <strong>sobredispersão</strong> (Var(y) > E(y)), cenário em que a <strong>Binomial Negativa</strong> costuma oferecer ajuste mais realista.</p>
 
 <div style="margin: 1.5rem 0; padding: 1rem; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(15, 23, 42, 0.03); overflow-x: auto;">
     <svg viewBox="0 0 780 185" width="100%" style="max-width: 780px; display: block; margin: 0 auto;" role="img" aria-label="Comparação entre distribuição de contagem com equidispersão e com sobredispersão e cauda mais longa">
