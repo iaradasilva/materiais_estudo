@@ -1,288 +1,154 @@
-<span class="badge badge-green">MÓDULO 06 • MODELOS DE REGRESSÃO</span>
+<span class="badge badge-green">MÓDULO 06 • PROJETO PRÁTICO - DIA 2</span>
 
-<h1>Modelos de Regressão: do Linear ao GAM e Extensões</h1>
+<h1>Projeto Prático - Dia 2: do Modelo Linear ao GAM e GAMLSS</h1>
 
-<p style="text-align: justify;">A modelagem de um fenômeno de interesse em saúde fundamenta-se em duas componentes essenciais: o <strong style="font-weight: 700;">conjunto de variáveis selecionadas</strong> e a <strong style="font-weight: 700;">distribuição de probabilidade associada à variável resposta</strong>, que deve representar adequadamente o fenômeno para viabilizar inferências sobre seu comportamento e sobre as associações entre covariáveis (Montgomery, Peck &amp; Vining, 2006; Paiva &amp; Cecatti, 2008). Em termos práticos, modelar consiste em traduzir um processo real — como internações hospitalares, óbitos ou custos assistenciais — em uma estrutura matemática capaz de simplificar a realidade sem perder seus padrões epidemiológicos centrais.</p>
-
-<p style="text-align: justify;">Enquanto a regressão linear clássica exige resposta contínua com erros normais e relação estritamente linear, dados reais da área da saúde costumam apresentar <strong style="font-weight: 700;">contagens discretas</strong>, <strong style="font-weight: 700;">assimetria acentuada</strong>, <strong style="font-weight: 700;">superdispersão</strong>, <strong style="font-weight: 700;">excesso de zeros</strong> e <strong style="font-weight: 700;">efeitos não lineares</strong> (como ciclos sazonais ou curvas de risco por idade e temperatura). Para atender a cada um desses cenários, avançamos progressivamente dos <strong style="font-weight: 700;">Modelos Lineares (LM)</strong> para os <strong style="font-weight: 700;">Modelos Lineares Generalizados (GLM)</strong>, <strong style="font-weight: 700;">Modelos Aditivos Generalizados (GAM)</strong> e <strong style="font-weight: 700;">Modelos Aditivos Generalizados para Locação, Escala e Forma (GAMLSS)</strong>.</p>
+<p style="text-align: justify;">Nesta etapa prática, vamos trabalhar com dados diários de saúde (<code style="font-family: monospace;">dado_saude.csv</code>) e variáveis ambientais (<code style="font-family: monospace;">dado_ibirapuera.csv</code>), percorrendo de forma progressiva a teoria da dissertação e aplicando cada abordagem diretamente no R[cite: 1, 2, 3]. A modelagem de um fenômeno de interesse baseia-se em duas componentes centrais: a seleção das variáveis explicativas e a escolha da distribuição de probabilidade adequada para a variável resposta, permitindo inferir comportamentos e associações a partir de uma simplificação matemática da realidade (Montgomery, Peck &amp; Vining, 2006; Paiva &amp; Cecatti, 2008)[cite: 1].</p>
 
 <div class="callout callout-tip" style="text-align: justify;">
-    💡 <strong style="font-weight: 700;">Dica de Estudo:</strong> Comece sempre pelo modelo mais simples e interpretável compatível com a natureza do desfecho e avance na complexidade apenas quando o diagnóstico dos dados (dispersão, proporção de zeros ou não linearidade) exigir uma estrutura mais flexível.
+    💡 <strong style="font-weight: 700;">Roteiro da Aula:</strong> Leia cada bloco teórico com atenção às referências e pressupostos e execute o script em R logo em seguida, observando como o comportamento dos dados (contagens, dispersão, zeros e não linearidades) guia a escolha do modelo[cite: 1, 2, 3].
 </div>
 
-<h2>1. Regressão Linear Clássica (LM) e Modelos Lineares Generalizados (GLM)</h2>
+<h2>0. Preparação do Ambiente, Leitura e Integração dos Dados</h2>
 
-<p style="text-align: justify;"><strong style="font-weight: 700;">Regressão Linear Clássica (LM):</strong> modela diretamente a média condicional <code>E[Y | X] = μ = β0 + β1·X1 + ... + βp·Xp</code>, assumindo distribuição Normal e variância constante (homocedasticidade). Quando aplicada a dados de contagem em saúde, a regressão linear pode gerar previsões negativas e violar os pressupostos dos resíduos.</p>
+<p style="text-align: justify;">Antes de ajustar os modelos, limpamos o ambiente de trabalho, carregamos os pacotes necessários e unimos a série diária de saúde às variáveis ambientais da estação (<code style="font-family: monospace;">t</code>, <code style="font-family: monospace;">ur</code> e <code style="font-family: monospace;">pm25</code>). Como <code style="font-family: monospace;">dado_saude.csv</code> traz registros individuais por internação/ocorrência, agregamos por data para obter a série diária de desfechos (como <code style="font-family: monospace;">casos</code> e <code style="font-family: monospace;">MORTE</code>) e preenchemos dias sem ocorrência com zero após o <code style="font-family: monospace;">left_join</code> com a base ambiental[cite: 1, 3, 4].</p>
 
-<p style="text-align: justify;"><strong style="font-weight: 700;">Modelos Lineares Generalizados (GLM):</strong> introduzidos por Nelder e Wedderburn (1972), estendem os modelos clássicos de regressão para o estudo de dados de contagem e outras respostas pertencentes à <strong style="font-weight: 700;">família exponencial</strong> (Tadano, Ugaya &amp; Franco, 2010; Fahrmeir et al., 2013). Todo GLM é estruturado em três componentes básicas:</p>
+<pre><code>rm(list = ls()) # Remove todos os objetos do ambiente para comecar do zero
 
-<ul style="text-align: justify;">
-    <li><strong style="font-weight: 700;">Componente aleatória:</strong> especifica a distribuição de probabilidade da variável resposta <code>Y</code> na família exponencial (Normal, Binomial, Poisson, Gama, entre outras), definindo como a variância se comporta em função da média.</li>
-    <li><strong style="font-weight: 700;">Componente sistemático (preditor linear):</strong> combina linearmente os parâmetros e as variáveis explicativas em <code>η = β0 + β1·X1 + ... + βp·Xp + offset</code>, onde o termo <code>offset(log(pop))</code> ajusta o tamanho da população ou o tempo de exposição.</li>
-    <li><strong style="font-weight: 700;">Função de ligação <code>g(μ)</code>:</strong> conecta a componente aleatória à sistemática por meio de <code>g(μ) = η</code>. Em contagens de eventos em saúde, utiliza-se a <strong style="font-weight: 700;">ligação logarítmica</strong> (<code>log(μ) = η</code>), assegurando predições positivas (<code>μ = exp(η)</code>) e interpretação multiplicativa via Razão de Taxas de Incidência (<code>IRR = exp(β)</code>).</li>
-</ul>
+# 1. Pacotes e leitura dos dados
+library(dplyr)     # Manipulacao e inspecao de dados
+library(lubridate) # Manipulacao de datas
+library(ggplot2)   # Graficos estatisticos
 
-<pre><code># ==============================================================================
-# SCRIPT 1: SIMULAÇÃO DE BASE EM SAÚDE E COMPARAÇÃO ENTRE LM E GLM (POISSON)
-# ==============================================================================
-set.seed(2026)
-n_meses &lt;- 36
-t_idx &lt;- 1:n_meses
+pasta &lt;- "C:/Users/iara_/Desktop/pos-doc/curso_dados"
 
-# População municipal, indicador de intervenção e temperatura média mensal
-pop &lt;- round(seq(80000, 92000, length.out = n_meses))
-intervencao &lt;- ifelse(t_idx &gt;= 19, 1, 0)
-temp_media &lt;- 21 + 4 * sin(2 * pi * t_idx / 12) + rnorm(n_meses, 0, 0.6)
-
-# Efeito não linear real da temperatura e sazonalidade na taxa de internações
-efeito_temp &lt;- 0.035 * (temp_media - 21)^2
-sazonalidade &lt;- 0.22 * cos(2 * pi * t_idx / 12)
-log_taxa &lt;- log(15 / 10000) - 0.25 * intervencao + efeito_temp + sazonalidade
-
-# Sobredispersão moderada via multiplicador gama
-mult_disp &lt;- rgamma(n_meses, shape = 10, rate = 10)
-casos &lt;- rpois(n_meses, lambda = pop * exp(log_taxa) * mult_disp)
-
-dados_saude &lt;- data.frame(
-  mes = seq.Date(from = as.Date("2023-01-01"), by = "month", length.out = n_meses),
-  tempo = t_idx,
-  pop = pop,
-  intervencao = factor(intervencao, labels = c("Pré", "Pós")),
-  temp_media = round(temp_media, 1),
-  casos = casos,
-  taxa_10k = (casos / pop) * 10000
+saude &lt;- read.table(
+  file.path(pasta, "dado_saude.csv"),
+  header = TRUE,
+  sep = ",",
+  fileEncoding = "UTF-8",
+  stringsAsFactors = FALSE
 )
 
-# 1.1 Modelo Linear Clássico (LM) na taxa
-mod_lm &lt;- lm(taxa_10k ~ tempo + intervencao + temp_media, data = dados_saude)
+amb &lt;- read.table(
+  file.path(pasta, "dado_ibirapuera.csv"),
+  header = TRUE,
+  sep = ",",
+  fileEncoding = "UTF-8",
+  stringsAsFactors = FALSE
+)
+
+head(saude)
+head(amb)
+
+# Padronizar datas e agregar desfechos diarios na base de saude
+saude_diario &lt;- saude %&gt;%
+  mutate(data = as.Date(data)) %&gt;%
+  group_by(data) %&gt;%
+  summarise(
+    casos = sum(casos, na.rm = TRUE),
+    obitos = sum(MORTE, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# Unir base ambiental diaria com os desfechos de saude
+dados_mod &lt;- amb %&gt;%
+  mutate(data = as.Date(data)) %&gt;%
+  left_join(saude_diario, by = "data") %&gt;%
+  mutate(
+    casos = ifelse(is.na(casos), 0L, casos),
+    obitos = ifelse(is.na(obitos), 0L, obitos),
+    tempo = as.numeric(data - min(data)) + 1
+  ) %&gt;%
+  arrange(data)
+
+head(dados_mod)
+summary(dados_mod[, c("t", "ur", "pm25", "casos", "obitos")])
+</code></pre>
+
+<h2>1. Regressão Linear e Modelos Lineares Generalizados (GLM)</h2>
+
+<p style="text-align: justify;">Os Modelos Lineares Generalizados (MLGs), propostos por Nelder e Wedderburn (1972), estendem os modelos clássicos de regressão linear e são amplamente aplicados a dados de contagem quando a variável resposta pertence à família exponencial (Tadano, Ugaya &amp; Franco, 2010; Fahrmeir et al., 2013)[cite: 1]. Ao contrário da regressão linear clássica — que assume erros normais e variância constante —, o GLM organiza-se em três componentes fundamentais: a componente aleatória (distribuição da resposta), a componente sistemática ou preditor linear e a função de ligação que conecta ambas (Tadano, Ugaya &amp; Franco, 2010; Fahrmeir et al., 2013)[cite: 1]. Em dados de contagem, a distribuição de Poisson é frequentemente utilizada como ponto de partida, exigindo média igual à variância (Lord &amp; Mannering, 2010)[cite: 2].</p>
+
+<pre><code># 2.1 Modelo Linear classico (LM) como referencia inicial
+mod_lm &lt;- lm(casos ~ t + ur + pm25, data = dados_mod)
 summary(mod_lm)
 
-# 1.2 GLM de Poisson com offset populacional (modelando contagens diretamente)
+# 2.2 GLM de Poisson com funcao de ligacao logaritmica
 mod_pois &lt;- glm(
-  casos ~ tempo + intervencao + temp_media + offset(log(pop)),
+  casos ~ t + ur + pm25,
   family = poisson(link = "log"),
-  data = dados_saude
+  data = dados_mod
 )
 summary(mod_pois)
 
-# Razão de Taxas (IRR = exp(beta))
-round(exp(coef(mod_pois)), 3)
+# Razao de taxas (IRR = exp(beta)) e checagem de superdispersao
+round(exp(coef(mod_pois)), 4)
+disp_pois &lt;- sum(residuals(mod_pois, type = "pearson")^2) / df.residual(mod_pois)
+cat("Razao de dispersao de Pearson (Poisson):", round(disp_pois, 2), "\n")
 </code></pre>
 
-<h2>2. Superdispersão e Excesso de Zeros em Dados de Contagem</h2>
+<h2>2. Superdispersão, Binomial Negativa e Modelos Inflacionados de Zeros</h2>
 
-<p style="text-align: justify;">Na análise de dados discretos — valores inteiros que expressam o número de ocorrências de um agravo em saúde —, a distribuição de <strong style="font-weight: 700;">Poisson</strong> é amplamente empregada (Lord &amp; Mannering, 2010). Contudo, essa distribuição impõe a restrição de que a <strong style="font-weight: 700;">média seja obrigatoriamente igual à variância</strong> (<code>E[Y] = Var(Y)</code>). Quando a dispersão observada nos dados é maior que a prevista pelo modelo, ocorre o fenômeno da <strong style="font-weight: 700;">superdispersão</strong> (por exemplo, uma série com média igual a 50 e variância igual a 467), fazendo com que o ajuste de Poisson subestime os erros padrão e comprometa as inferências.</p>
+<p style="text-align: justify;">Quando a variância dos dados excede a média — como no exemplo de superdispersão com média 50 e variância 467 —, a distribuição de Poisson torna-se inadequada e pode subestimar os erros padrão dos parâmetros (Lord &amp; Mannering, 2010)[cite: 2, 3]. A regressão binomial negativa contorna esse problema ao incluir um parâmetro adicional na variância, permitindo valores superiores à média (Turkman &amp; Silva, 2000; Payne et al., 2018)[cite: 3].</p>
 
-<ul style="text-align: justify;">
-    <li><strong style="font-weight: 700;">Regressão Binomial Negativa:</strong> incorpora um parâmetro adicional no cálculo da variância, permitindo que ela assuma valores superiores à média e acomode a superdispersão presente nos dados (Turkman &amp; Silva, 2000; Payne et al., 2018).</li>
-    <li><strong style="font-weight: 700;">Modelos Inflacionados de Zeros (ZIP e ZINB):</strong> outra fonte frequente de superdispersão em bases de saúde é o <strong style="font-weight: 700;">excesso de zeros</strong>, decorrente da elevada proporção de unidades ou períodos sem registro do desfecho. Conforme proposto por Johnson e Kotz (1969) para a distribuição Poisson e adaptado por Lawless (2006) para a Binomial Negativa, um modelo inflacionado de zeros combina duas componentes:</li>
-</ul>
+<p style="text-align: justify;">Outra causa frequente de superdispersão em bases de saúde é o excesso de zeros, associado à alta frequência de não registro do desfecho (Ob, 2017)[cite: 3]. Seguindo as formulações de Johnson e Kotz (1969) para a Poisson e de Lawless (2006) para a binomial negativa, um modelo inflacionado de zeros combina uma componente para valores nulos, dada por <code style="font-family: monospace;">p + (1 - p)P(Y = 0)</code>, e outra para valores não nulos, dada por <code style="font-family: monospace;">(1 - p)P(Y = y)</code> para <code style="font-family: monospace;">y = 1, 2, ...</code>, com <code style="font-family: monospace;">0 &lt; p &lt; 1</code>[cite: 3, 4]. Na literatura, não há um percentual mínimo único que defina excesso de zeros — Lambert (1992) analisou dados com 81% de zeros e Ridout et al. (2001) compararam modelos em bases com 71% e 24% de zeros —, cabendo ao pesquisador avaliar a natureza dos zeros; na prática epidemiológica aqui adotada, séries com mais de 30% de não registro do desfecho são tratadas com modelos inflacionados de zeros[cite: 4].</p>
 
-<div style="margin: 1rem 0; padding: 0.9rem 1.1rem; border-radius: 8px; border-left: 4px solid #2563EB; background: rgba(37, 99, 235, 0.07); font-family: monospace; font-size: 0.92rem; overflow-x: auto;">
-    <div><strong style="font-weight: 700;">I) Componente dos valores nulos:</strong> P(Y = 0) = p + (1 − p)·P(Y = 0)</div>
-    <div style="margin-top: 0.35rem;"><strong style="font-weight: 700;">II) Componente dos valores não nulos:</strong> P(Y = y) = (1 − p)·P(Y = y), &nbsp; y = 1, 2, ...</div>
-</div>
+<pre><code># 3.1 Regressao Binomial Negativa (acomoda superdispersao)
+library(MASS)
+mod_nb &lt;- glm.nb(casos ~ t + ur + pm25, data = dados_mod)
+summary(mod_nb)
+cat("AIC Poisson:", round(AIC(mod_pois), 2), "| AIC Binomial Negativa:", round(AIC(mod_nb), 2), "\n")
 
-<p style="text-align: justify;">Em que <code>0 &lt; p &lt; 1</code> representa a probabilidade adicional de zeros e <code>Y</code> segue uma distribuição discreta de referência (Poisson ou Binomial Negativa). Na literatura, não existe um percentual mínimo universal que defina o excesso de zeros: Lambert (1992) aplicou o modelo Poisson inflacionado de zeros em dados com 81% de zeros, enquanto Ridout et al. (2001) compararam os modelos ZIP e ZINB em conjuntos com 71% e 24% de zeros. Cabe ao pesquisador avaliar se a frequência de zeros é natural ao processo amostral; na prática epidemiológica e territorial, séries com <strong style="font-weight: 700;">mais de 30% de não registro do desfecho</strong> justificam diretamente o uso de modelos inflacionados de zeros.</p>
+# 3.2 Avaliar proporcao de zeros no desfecho (ex.: obitos)
+prop_zeros_obitos &lt;- mean(dados_mod$obitos == 0) * 100
+cat("Percentual de zeros em obitos:", round(prop_zeros_obitos, 1), "%\n")
 
-<pre><code># ==============================================================================
-# SCRIPT 2: DIAGNÓSTICO DE SUPERDISPERSÃO (BINOMIAL NEGATIVA) E EXCESSO DE ZEROS
-# ==============================================================================
-# 2.1 Razão de dispersão de Pearson no modelo de Poisson
-disp_ratio &lt;- sum(residuals(mod_pois, type = "pearson")^2) / df.residual(mod_pois)
-cat("Razão de dispersão (Poisson):", round(disp_ratio, 2), "\n")
-
-# 2.2 Ajuste Binomial Negativa (MASS::glm.nb) para acomodar superdispersão
-if (requireNamespace("MASS", quietly = TRUE)) {
-  mod_nb &lt;- MASS::glm.nb(
-    casos ~ tempo + intervencao + temp_media + offset(log(pop)),
-    data = dados_saude
-  )
-  cat("AIC Poisson:", round(AIC(mod_pois), 2), "| AIC Binomial Negativa:", round(AIC(mod_nb), 2), "\n")
-}
-
-# 2.3 Cenário municipal com excesso de zeros (&gt;30% de não registro) e covariável territorial
-# Exemplo contextual: heterogeneidade entre municípios de pequeno porte e polos regionais (IBGE, 2018; IPARDES, 2018)
+# Se houver excesso de zeros relevante (ex.: &gt; 30%), ajustar modelo inflacionado de zeros
 if (requireNamespace("pscl", quietly = TRUE)) {
-  set.seed(2026)
-  n_mun &lt;- 399
-  porte_socioecon &lt;- rnorm(n_mun) # Índice padronizado de porte econômico/serviços
-  pop_mun &lt;- round(exp(rnorm(n_mun, log(16000), 1.0)))
-  zero_estrutural &lt;- rbinom(n_mun, 1, prob = plogis(-0.5 - 0.9 * porte_socioecon))
-  contagem_base &lt;- MASS::rnegbin(n_mun, mu = exp(log(pop_mun) - 8.3 + 0.2 * porte_socioecon), theta = 2.2)
-  casos_mun &lt;- ifelse(zero_estrutural == 1, 0, contagem_base)
-
-  df_mun &lt;- data.frame(casos = casos_mun, pop = pop_mun, porte = porte_socioecon)
-  cat("Proporção de zeros nos municípios:", round(mean(df_mun$casos == 0) * 100, 1), "%\n")
-
-  # Modelo Binomial Negativa Inflacionado de Zeros (ZINB)
-  mod_zinb &lt;- pscl::zeroinfl(
-    casos ~ porte + offset(log(pop)) | porte,
-    data = df_mun,
-    dist = "negbin"
-  )
+  mod_zinb &lt;- pscl::zeroinfl(obitos ~ t + ur + pm25 | ur + pm25, data = dados_mod, dist = "negbin")
   summary(mod_zinb)
 }
 </code></pre>
 
 <h2>3. Modelos Aditivos Generalizados (GAM) e Extensão GAMLSS</h2>
 
-<p style="text-align: justify;"><strong style="font-weight: 700;">Modelos Aditivos Generalizados (GAM):</strong> constituem uma extensão direta dos GLMs na qual o preditor incorpora <strong style="font-weight: 700;">funções de suavização não paramétricas</strong> — como <em>splines</em> ou <em>loess</em> — para descrever relações não lineares entre a variável resposta e as variáveis preditoras, como efeitos sazonais ou curvas em "U" de temperatura e idade (Hastie &amp; Tibshirani, 1990).</p>
+<p style="text-align: justify;">Os Modelos Aditivos Generalizados (GAM) estendem os MLGs ao incorporar funções de suavização não paramétricas — como <em>splines</em> e <em>loess</em> — para capturar relações não lineares entre preditoras e resposta (Hastie &amp; Tibshirani, 1990)[cite: 1]. Contudo, tanto MLGs quanto GAMs modelam apenas a média em função das covariáveis e concentram-se na família exponencial (Fahrmeir et al., 2013; Kneib et al., 2019)[cite: 1, 2].</p>
 
-<p style="text-align: justify;"><strong style="font-weight: 700;">Modelos Aditivos Generalizados para Locação, Escala e Forma (GAMLSS):</strong> embora os GLMs e GAMs sejam amplamente utilizados, ambos modelam exclusivamente a média condicional e restringem-se, na formulação clássica, à família exponencial. Propostos por Rigby e Stasinopoulos (2007), os <strong style="font-weight: 700;">GAMLSS</strong> superam essas limitações por serem modelos semi-paramétricos capazes de empregar cerca de <strong style="font-weight: 700;">150 distribuições de probabilidade</strong> — contínuas (Normal, Exponencial, Gama, Beta), discretas (Poisson, Binomial, Binomial Negativa) ou de mistura (ZIP, ZINB, Gaussiana Inversa ajustada a zeros) — e relacionar covariáveis a até quatro parâmetros da distribuição (Fahrmeir et al., 2013; Kneib et al., 2019; Guney, Goodwin &amp; Riquelme, 2019):</p>
+<p style="text-align: justify;">Os Modelos Aditivos Generalizados para Locação, Escala e Forma (GAMLSS), propostos por Rigby e Stasinopoulos (2007), ampliam essa estrutura para um framework semi-paramétrico com cerca de 150 distribuições de probabilidade — contínuas (normal, exponencial, gama, beta), discretas (Poisson, binomial, binomial negativa) e de mistura (inflacionadas ou ajustadas a zeros) — relacionando parâmetros de locação (<code style="font-family: monospace;">μ</code>), escala (<code style="font-family: monospace;">σ</code>) e forma, como assimetria (<code style="font-family: monospace;">ν</code>) e curtose (<code style="font-family: monospace;">τ</code>), a termos paramétricos e suavizadores não paramétricos por meio de funções de ligação <code style="font-family: monospace;">g_k(θ_ki) = α + Σ β_jk x_ji + Σ h_mk(x_mi)</code> (Hastie &amp; Tibshirani, 1990; Rigby &amp; Stasinopoulos, 2007; Rigby et al., 2017; Ramires et al., 2018; Guney, Goodwin &amp; Riquelme, 2019)[cite: 1, 2].</p>
 
-<ul style="text-align: justify;">
-    <li><strong style="font-weight: 700;">Locação (<code>θ1 = μ</code>) e Escala (<code>θ2 = σ</code>):</strong> representam respectivamente a tendência central e a dispersão dos dados.</li>
-    <li><strong style="font-weight: 700;">Forma — Assimetria (<code>θ3 = ν</code>) e Curtose (<code>θ4 = τ</code>):</strong> quando presentes na distribuição, permitem modelar assimetria e peso das caudas em função das covariáveis (Rigby et al., 2017; Ramires et al., 2018).</li>
-</ul>
-
-<div style="margin: 1rem 0; padding: 0.9rem 1.1rem; border-radius: 8px; border-left: 4px solid #10B981; background: rgba(16, 185, 129, 0.08); font-family: monospace; font-size: 0.95rem; overflow-x: auto;">
-    <strong style="font-weight: 700;">gₖ(θₖᵢ) = α + Σ βⱼₖ·xⱼᵢ + Σ hₘₖ(xₘᵢ)</strong> &nbsp;&nbsp;(k = 1, 2, 3, 4)
-</div>
-
-<p style="text-align: justify;">Na equação acima, <code>gₖ(·)</code> é a função de ligação monótona do <code>k</code>-ésimo parâmetro, <code>α</code> é o intercepto, <code>βⱼₖ</code> são os coeficientes paramétricos e <code>hₘₖ(·)</code> representa a função suavizadora não paramétrica da variável explicativa <code>xₘᵢ</code> (Rigby &amp; Stasinopoulos, 2007).</p>
-
-<div style="margin: 1.5rem 0; padding: 1.25rem; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.35); background: #F8FAFC; overflow-x: auto;">
-    <svg viewBox="0 0 880 285" width="100%" style="max-width: 880px; display: block; margin: 0 auto; font-family: system-ui, -apple-system, sans-serif;" role="img" aria-label="Diagrama detalhado comparando LM, GLM, GAM e GAMLSS">
-        <text x="440" y="24" text-anchor="middle" font-size="14" font-weight="700" fill="#000000">Evolução da Modelagem Estatística em Saúde: LM → GLM → GAM → GAMLSS</text>
-
-        <!-- CAIXA 1: LM -->
-        <rect x="12" y="42" width="196" height="205" rx="10" fill="#ECFDF5" stroke="#10B981" stroke-width="2" />
-        <rect x="12" y="42" width="196" height="30" rx="10" fill="#A7F3D0" />
-        <text x="110" y="61" text-anchor="middle" font-size="12" font-weight="700" fill="#000000">1. Linear (LM)</text>
-        <text x="22" y="88" font-size="10.5" font-weight="700" fill="#000000">• Distribuição:</text>
-        <text x="28" y="102" font-size="10" fill="#000000">Normal (contínua, simétrica)</text>
-        <text x="22" y="120" font-size="10.5" font-weight="700" fill="#000000">• Preditor:</text>
-        <text x="28" y="134" font-size="10" fill="#000000">Linear estrito apenas na média μ</text>
-        <text x="22" y="152" font-size="10.5" font-weight="700" fill="#000000">• Limitação:</text>
-        <text x="28" y="166" font-size="10" fill="#000000">Inadequado para contagens</text>
-        <rect x="22" y="210" width="176" height="24" rx="5" fill="#FFFFFF" stroke="#10B981" stroke-width="1" />
-        <text x="110" y="226" text-anchor="middle" font-size="10" font-weight="700" fill="#000000">lm(y ~ x1 + x2)</text>
-
-        <line x1="210" y1="145" x2="228" y2="145" stroke="#000000" stroke-width="2" />
-        <polygon points="228,140 236,145 228,150" fill="#000000" />
-
-        <!-- CAIXA 2: GLM -->
-        <rect x="236" y="42" width="196" height="205" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" />
-        <rect x="236" y="42" width="196" height="30" rx="10" fill="#BFDBFE" />
-        <text x="334" y="61" text-anchor="middle" font-size="12" font-weight="700" fill="#000000">2. GLM (Poisson / NB)</text>
-        <text x="246" y="88" font-size="10.5" font-weight="700" fill="#000000">• Distribuição:</text>
-        <text x="252" y="102" font-size="10" fill="#000000">Família exponencial e Bin. Neg.</text>
-        <text x="246" y="120" font-size="10.5" font-weight="700" fill="#000000">• Preditor:</text>
-        <text x="252" y="134" font-size="10" fill="#000000">Linear em g(μ) + offset(log(pop))</text>
-        <text x="246" y="152" font-size="10.5" font-weight="700" fill="#000000">• Avanço:</text>
-        <text x="252" y="166" font-size="10" fill="#000000">Trata contagens e estima IRR</text>
-        <rect x="246" y="210" width="176" height="24" rx="5" fill="#FFFFFF" stroke="#2563EB" stroke-width="1" />
-        <text x="334" y="226" text-anchor="middle" font-size="10" font-weight="700" fill="#000000">glm(y ~ x1, family = poisson)</text>
-
-        <line x1="434" y1="145" x2="452" y2="145" stroke="#000000" stroke-width="2" />
-        <polygon points="452,140 460,145 452,150" fill="#000000" />
-
-        <!-- CAIXA 3: GAM -->
-        <rect x="460" y="42" width="196" height="205" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" />
-        <rect x="460" y="42" width="196" height="30" rx="10" fill="#DDD6FE" />
-        <text x="558" y="61" text-anchor="middle" font-size="12" font-weight="700" fill="#000000">3. GAM (Aditivo)</text>
-        <text x="470" y="88" font-size="10.5" font-weight="700" fill="#000000">• Distribuição:</text>
-        <text x="476" y="102" font-size="10" fill="#000000">Mesmas famílias do GLM</text>
-        <text x="470" y="120" font-size="10.5" font-weight="700" fill="#000000">• Preditor:</text>
-        <text x="476" y="134" font-size="10" fill="#000000">Funções suaves s(x) na média μ</text>
-        <text x="470" y="152" font-size="10.5" font-weight="700" fill="#000000">• Avanço:</text>
-        <text x="476" y="166" font-size="10" fill="#000000">Sazonalidade e não linearidades</text>
-        <rect x="470" y="210" width="176" height="24" rx="5" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1" />
-        <text x="558" y="226" text-anchor="middle" font-size="10" font-weight="700" fill="#000000">gam(y ~ s(t) + s(temp))</text>
-
-        <line x1="658" y1="145" x2="676" y2="145" stroke="#000000" stroke-width="2" />
-        <polygon points="676,140 684,145 676,150" fill="#000000" />
-
-        <!-- CAIXA 4: GAMLSS -->
-        <rect x="684" y="42" width="184" height="205" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="2" />
-        <rect x="684" y="42" width="184" height="30" rx="10" fill="#FDE68A" />
-        <text x="776" y="61" text-anchor="middle" font-size="12" font-weight="700" fill="#000000">4. GAMLSS</text>
-        <text x="694" y="88" font-size="10.5" font-weight="700" fill="#000000">• Distribuição:</text>
-        <text x="700" y="102" font-size="10" fill="#000000">~150 famílias (inclui ZIP/ZINB)</text>
-        <text x="694" y="120" font-size="10.5" font-weight="700" fill="#000000">• Preditor:</text>
-        <text x="700" y="134" font-size="10" fill="#000000">Modela μ, σ, ν e τ com splines</text>
-        <text x="694" y="152" font-size="10.5" font-weight="700" fill="#000000">• Avanço:</text>
-        <text x="700" y="166" font-size="10" fill="#000000">Escala, forma e excesso de zeros</text>
-        <rect x="694" y="210" width="164" height="24" rx="5" fill="#FFFFFF" stroke="#D97706" stroke-width="1" />
-        <text x="776" y="226" text-anchor="middle" font-size="10" font-weight="700" fill="#000000">gamlss(y ~ pb(t), family=ZINBI)</text>
-
-        <text x="440" y="270" text-anchor="middle" font-size="11" font-weight="600" fill="#000000">Evolução metodológica: da restrição à média normal (LM) à modelagem completa de locação, escala, forma e inflação de zeros (GAMLSS).</text>
-    </svg>
-</div>
-
-<pre><code># ==============================================================================
-# SCRIPT 3: AJUSTE DE GAM (MGCV) E GAMLSS (PACOTE GAMLSS) NA SÉRIE DE SAÚDE
-# ==============================================================================
-# 3.1 GAM com termos suaves (splines penalizados) para tempo e temperatura
+<pre><code># 4.1 GAM com funcoes suaves (splines) para variaveis ambientais e tempo
 if (requireNamespace("mgcv", quietly = TRUE)) {
   library(mgcv)
   mod_gam &lt;- gam(
-    casos ~ intervencao + s(tempo, k = 10, bs = "cr") + s(temp_media, k = 6) + offset(log(pop)),
+    casos ~ s(tempo, k = 12, bs = "cr") + s(t, k = 6) + s(ur, k = 6) + s(pm25, k = 6),
     family = nb(),
-    data = dados_saude,
+    data = dados_mod,
     method = "REML"
   )
   print(summary(mod_gam))
-  cat("AIC GAM (Binomial Negativa):", round(AIC(mod_gam), 2), "\n")
+  cat("AIC GAM (nb):", round(AIC(mod_gam), 2), "\n")
 }
 
-# 3.2 GAMLSS modelando simultaneamente locação (mu) e escala/dispersão (sigma)
+# 4.2 GAMLSS modelando locacao (mu) e escala (sigma) com termos suaves pb()
 if (requireNamespace("gamlss", quietly = TRUE)) {
   library(gamlss)
   mod_gamlss &lt;- gamlss(
-    casos ~ intervencao + pb(tempo) + pb(temp_media) + offset(log(pop)),
-    sigma.formula = ~ intervencao,
+    casos ~ pb(tempo) + pb(t) + pb(ur) + pb(pm25),
+    sigma.formula = ~ pb(t) + ur,
     family = NBI,
-    data = dados_saude,
+    data = dados_mod,
     trace = FALSE
   )
   print(summary(mod_gamlss))
   cat("AIC GAMLSS (NBI):", round(AIC(mod_gamlss), 2), "\n")
-
-  # Gráfico comparativo entre taxa observada e ajustada pelo GAMLSS
-  pred_taxa &lt;- (fitted(mod_gamlss) / dados_saude$pop) * 10000
-  plot(
-    dados_saude$mes, dados_saude$taxa_10k,
-    type = "o", pch = 19, col = "#64748B",
-    main = "Taxa de Internações: Observado vs. Ajuste GAMLSS",
-    xlab = "Mês", ylab = "Taxa por 10.000 habitantes"
-  )
-  lines(dados_saude$mes, pred_taxa, col = "#10B981", lwd = 2.5)
-  legend("topleft", legend = c("Observado", "Ajustado (GAMLSS)"), col = c("#64748B", "#10B981"), lty = 1, lwd = c(1, 2.5))
 }
 </code></pre>
 
 <div class="callout callout-warning" style="text-align: justify;">
-    ⚠️ <strong style="font-weight: 700;">Atenção ao Diagnóstico e Overfitting:</strong> Tanto no <code>mgcv::gam()</code> quanto no <code>gamlss::gamlss()</code>, o uso excessivo de graus de liberdade nos termos suaves pode ajustar ruídos aleatórios em vez do padrão epidemiológico real. Compare sempre os modelos candidatos pelo critério de informação <strong style="font-weight: 700;">AIC</strong> e inspecione os gráficos de resíduos (<code>gam.check()</code> e <code>plot(mod_gamlss)</code>).
+    ⚠️ <strong style="font-weight: 700;">Critério de Seleção e Diagnóstico:</strong> Não escolha o modelo apenas pelo menor valor de <code style="font-family: monospace;">AIC</code>. Verifique a coerência epidemiológica das variáveis, a distribuição dos resíduos e a adequação da suavização (<code style="font-family: monospace;">gam.check()</code> ou <code style="font-family: monospace;">plot()</code>), evitando superajuste (<em>overfitting</em>) nos termos não paramétricos[cite: 1, 2].
 </div>
 
-<h2>4. Referências Bibliográficas</h2>
-
-<ul style="text-align: justify; font-size: 0.92rem; line-height: 1.55;">
-    <li>FAHRMEIR, L. et al. <strong style="font-weight: 700;">Regression: Models, Methods and Applications</strong>. Berlin: Springer, 2013.</li>
-    <li>GUNEY, G.; GOODWIN, M.; RIQUELME, J. C. Semi-parametric modeling with GAMLSS in applied data analysis. 2019.</li>
-    <li>HASTIE, T.; TIBSHIRANI, R. <strong style="font-weight: 700;">Generalized Additive Models</strong>. London: Chapman &amp; Hall/CRC, 1990.</li>
-    <li>IBGE — Instituto Brasileiro de Geografia e Estatística. <strong style="font-weight: 700;">Produto Interno Bruto dos Municípios</strong>. Rio de Janeiro: IBGE, 2018.</li>
-    <li>IPARDES — Instituto Paranaense de Desenvolvimento Econômico e Social. <strong style="font-weight: 700;">Indicadores Econômicos e Regionais do Paraná</strong>. Curitiba: IPARDES, 2018.</li>
-    <li>JOHNSON, N. L.; KOTZ, S. <strong style="font-weight: 700;">Discrete Distributions</strong>. New York: John Wiley &amp; Sons, 1969.</li>
-    <li>KNEIB, T.; SILBERSDORFF, A.; SÄFKEN, B. Rage against the mean — A review of distributional regression approaches. <strong style="font-weight: 700;">Econometrics and Statistics</strong>, 2019.</li>
-    <li>LAMBERT, D. Zero-inflated Poisson regression, with an application to defects in manufacturing. <strong style="font-weight: 700;">Technometrics</strong>, v. 34, n. 1, p. 1–14, 1992.</li>
-    <li>LAWLESS, J. F. Negative binomial and mixed Poisson regression. <strong style="font-weight: 700;">The Canadian Journal of Statistics</strong>, 2006.</li>
-    <li>LORD, D.; MANNERING, F. The statistical analysis of crash-frequency data: A review and assessment of methodological alternatives. <strong style="font-weight: 700;">Transportation Research Part A</strong>, v. 44, n. 5, p. 291–305, 2010.</li>
-    <li>MONTGOMERY, D. C.; PECK, E. A.; VINING, G. G. <strong style="font-weight: 700;">Introduction to Linear Regression Analysis</strong>. 4. ed. Hoboken: Wiley, 2006.</li>
-    <li>NELDER, J. A.; WEDDERBURN, R. W. M. Generalized linear models. <strong style="font-weight: 700;">Journal of the Royal Statistical Society: Series A</strong>, v. 135, n. 3, p. 370–384, 1972.</li>
-    <li>PAIVA, D. M. C.; CECATTI, J. G. Modelagem estatística aplicada à pesquisa em saúde. 2008.</li>
-    <li>PAYNE, E. H. et al. Approaches for dealing with various sources of overdispersion in modeling count data: Scale adjustment versus modeling. <strong style="font-weight: 700;">Statistical Methods in Medical Research</strong>, v. 27, n. 6, p. 1666–1680, 2018.</li>
-    <li>RAMIRES, T. G. et al. GAMLSS models for skewed and heavy-tailed data. 2018.</li>
-    <li>RIDOUT, M.; HINDE, J.; DEMÉTRIO, C. G. B. A score test for testing a zero-inflated Poisson regression model against zero-inflated negative binomial alternatives. <strong style="font-weight: 700;">Biometrics</strong>, v. 57, n. 1, p. 219–223, 2001.</li>
-    <li>RIGBY, R. A.; STASINOPOULOS, D. M. Generalized additive models for location, scale and shape (with discussion). <strong style="font-weight: 700;">Journal of the Royal Statistical Society: Series C (Applied Statistics)</strong>, v. 54, n. 3, p. 507–554, 2005/2007.</li>
-    <li>RIGBY, R. A. et al. <strong style="font-weight: 700;">Distributions for Modeling Location, Scale, and Shape: Using GAMLSS in R</strong>. Chapman &amp; Hall/CRC, 2017.</li>
-    <li>TADANO, Y. S.; UGAYA, C. M. L.; FRANCO, A. T. Método de regressão de Poisson: metodologia para avaliação do impacto da poluição atmosférica na saúde populacional. <strong style="font-weight: 700;">Ambiente &amp; Sociedade</strong>, v. 12, n. 2, p. 241–255, 2009/2010.</li>
-    <li>TURKMAN, M. A. A.; SILVA, G. L. <strong style="font-weight: 700;">Modelos Lineares Generalizados — da Teoria à Prática</strong>. Lisboa: Sociedade Portuguesa de Estatística, 2000.</li>
-</ul>
-
 <div class="lesson-footer">
-    <a href="index.html?page=lesson4">← Anterior: 05. Dados de contagem</a>
+    <a href="index.html?page=lesson6_1">← Anterior: 6.1. Projeto prático - dia 1</a>
     <a href="index.html?page=cronograma">Voltar ao Cronograma →</a>
 </div>
