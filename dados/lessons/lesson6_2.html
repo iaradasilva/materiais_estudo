@@ -1,16 +1,16 @@
 <span class="badge badge-green">MÓDULO 06 • PROJETO PRÁTICO - DIA 2</span>
 
-<h1>Projeto Prático - Dia 2: do Modelo Linear ao GAM e GAMLSS</h1>
+<h1>Projeto Prático - Dia 2: do Modelo Linear ao GAM, Avaliação de Resíduos e Risco Relativo</h1>
 
-<p style="text-align: justify;">Nesta etapa prática, vamos trabalhar com dados diários de saúde (<code style="font-family: monospace;">dado_saude.csv</code>) e variáveis ambientais (<code style="font-family: monospace;">dado_ibirapuera.csv</code>), percorrendo de forma progressiva a teoria da dissertação e aplicando cada abordagem diretamente no R. A modelagem de um fenômeno de interesse é pautada sobre duas componentes fundamentais, o conjunto de variáveis selecionadas e a distribuição de probabilidade associada à variável resposta, que deve ser a mais adequada para descrever o fenômeno, permitindo assim que se realize inferências sobre o comportamento assim como entre as associações das variáveis. O processo de modelagem se traduz na utilização de modelos para descrever um fenômeno real e sua evolução a partir da linguagem matemática que simplifica a realidade descrita (MONTGOMERY, D. C.; PECK, E. A.; VINING, 2006; PAIVA DJACYR MAGNA CABRAL; CECATTI, J. G., 2008).</p>
+<p style="text-align: justify;">Nesta etapa prática, vamos trabalhar com a série histórica de <strong style="font-weight: 700;">2011 a 2021</strong> dos dados diários de saúde (<code style="font-family: monospace;">dado_saude.csv</code>) integrados às variáveis ambientais (<code style="font-family: monospace;">dado_ibirapuera.csv</code>), percorrendo de forma progressiva a teoria da dissertação e aplicando cada etapa diretamente no R. A modelagem de um fenômeno de interesse é pautada sobre duas componentes fundamentais: o conjunto de variáveis selecionadas e a distribuição de probabilidade associada à variável resposta, que deve ser a mais adequada para descrever o fenômeno, permitindo realizar inferências sobre seu comportamento e sobre as associações entre as variáveis (MONTGOMERY, D. C.; PECK, E. A.; VINING, 2006; PAIVA DJACYR MAGNA CABRAL; CECATTI, J. G., 2008).</p>
 
 <div class="callout callout-tip" style="text-align: justify;">
-    💡 <strong style="font-weight: 700;">Roteiro da Aula:</strong> Leia cada bloco teórico com atenção às referências e às formulações matemáticas e execute o script em R logo em seguida, observando como o comportamento dos dados (contagens, superdispersão, excesso de zeros e não linearidades) guia a escolha do modelo.
+    💡 <strong style="font-weight: 700;">Roteiro da Aula:</strong> Vamos avançar do modelo linear ao GAMLSS controlando a sazonalidade e os dias da semana, comparar visualmente a melhoria nos resíduos a cada etapa e extrair os <strong style="font-weight: 700;">Riscos Relativos (RR)</strong> a partir dos coeficientes <code style="font-family: monospace;">β</code> do modelo final.
 </div>
 
-<h2>0. Preparação do Ambiente, Leitura e Integração dos Dados</h2>
+<h2>0. Preparação da Série (2011–2021) e Variáveis de Controle Temporal</h2>
 
-<p style="text-align: justify;">Antes de ajustar os modelos, limpamos o ambiente de trabalho, carregamos os pacotes necessários e unimos a série diária de saúde às variáveis ambientais da estação (<code style="font-family: monospace;">t</code>, <code style="font-family: monospace;">ur</code> e <code style="font-family: monospace;">pm25</code>). Como <code style="font-family: monospace;">dado_saude.csv</code> traz registros individuais, agregamos por data para obter a série diária de desfechos (como <code style="font-family: monospace;">casos</code> e <code style="font-family: monospace;">MORTE</code>) e preenchemos dias sem ocorrência com zero após o <code style="font-family: monospace;">left_join</code> com a base ambiental.</p>
+<p style="text-align: justify;">Na organização do banco de dados para o período de <strong style="font-weight: 700;">01/01/2011 a 31/12/2021</strong>, agregamos os registros diários de saúde e unimos à série ambiental. Além disso, como comportamentos culturais geram variações sistemáticas nos atendimentos hospitalares — com redução nos finais de semana em comparação aos dias úteis (UEMATSU et al., 2016; WALKER et al., 2017) —, criamos uma variável categórica de sete níveis para os <strong style="font-weight: 700;">dias da semana</strong> (começando pelo domingo como nível 1) e o índice contínuo de <strong style="font-weight: 700;">tempo</strong> para suavizar a sazonalidade de longo prazo (TADANO; UGAYA; FRANCO, 2010; ARDILES et al., 2017).</p>
 
 <pre><code>rm(list = ls()) # Remove todos os objetos do ambiente para comecar do zero
 
@@ -37,12 +37,10 @@ amb &lt;- read.table(
   stringsAsFactors = FALSE
 )
 
-head(saude)
-head(amb)
-
-# Padronizar datas e agregar desfechos diarios na base de saude
+# Filtrar periodo de 2011 a 2021 e agregar desfechos diarios
 saude_diario &lt;- saude %&gt;%
   mutate(data = as.Date(data)) %&gt;%
+  filter(data &gt;= as.Date("2011-01-01") &amp; data &lt;= as.Date("2021-12-31")) %&gt;%
   group_by(data) %&gt;%
   summarise(
     casos = sum(casos, na.rm = TRUE),
@@ -50,58 +48,62 @@ saude_diario &lt;- saude %&gt;%
     .groups = "drop"
   )
 
-# Unir base ambiental diaria com os desfechos de saude
+# Unir base ambiental (2011-2021) com desfechos de saude e criar controles temporais
 dados_mod &lt;- amb %&gt;%
   mutate(data = as.Date(data)) %&gt;%
+  filter(data &gt;= as.Date("2011-01-01") &amp; data &lt;= as.Date("2021-12-31")) %&gt;%
   left_join(saude_diario, by = "data") %&gt;%
   mutate(
     casos = ifelse(is.na(casos), 0L, casos),
     obitos = ifelse(is.na(obitos), 0L, obitos),
-    tempo = as.numeric(data - min(data)) + 1
+    tempo = as.numeric(data - min(data)) + 1,
+    # Dia da semana: fator de 7 niveis comecando no domingo (1 = Dom ... 7 = Sab)
+    dia_semana = factor(wday(data), levels = 1:7, labels = c("Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"))
   ) %&gt;%
   arrange(data)
 
-head(dados_mod)
+range(dados_mod$data)
 summary(dados_mod[, c("t", "ur", "pm25", "casos", "obitos")])
 </code></pre>
 
-<h2>1. Regressão Linear e Modelos Lineares Generalizados (MLGs)</h2>
+<h2>1. Regressão Linear, Multicolinearidade e Modelos Lineares Generalizados (MLGs)</h2>
 
-<p style="text-align: justify;">Os modelos lineares generalizados (MLGs), apresentados em 1972 por Nelder e Wedderburn, abrangem os modelos de regressão linear simples e múltiplas e são amplamente utilizados para o estudo de dados de contagem, em aplicações onde a variável resposta segue uma distribuição pertencente à família exponencial. Esses modelos são uma extensão dos modelos clássicos de regressão e são formados por três componentes básicas: a componente aleatória, a sistemática ou preditor linear e a função de ligação que conecta as anteriores (TADANO; UGAYA; FRANCO, 2010; FAHRMEIR et al., 2013).</p>
+<p style="text-align: justify;">Os modelos lineares generalizados (MLGs), apresentados por Nelder e Wedderburn (1972), estendem os modelos clássicos de regressão linear e são amplamente utilizados para dados de contagem quando a variável resposta segue uma distribuição da família exponencial, estruturando-se em três componentes: componente aleatória, componente sistemática (preditor linear) e função de ligação (TADANO; UGAYA; FRANCO, 2010; FAHRMEIR et al., 2013).</p>
 
-<p style="text-align: justify;">No contexto de análise de dados de contagem — ou seja, valores inteiros que representam o número de ocorrência de um determinado fenômeno —, a distribuição de Poisson é um dos modelos mais utilizados para analisar dados de natureza discreta (LORD; MANNERING, 2010).</p>
+<p style="text-align: justify;">Ao trabalhar com variáveis meteorológicas e de poluição atmosférica, é indispensável avaliar a <strong style="font-weight: 700;">multicolinearidade</strong> — relação aproximadamente linear entre variáveis independentes que pode provocar instabilidade e superestimação dos coeficientes (YÜZBAŞI; EJAZ AHMED, 2016; ÖZBAY; TOKER, 2018). Essa verificação é realizada pela correlação de Pearson e pelo fator de inflação de variação generalizado (GVIF), proposto por Fox e Monette (1992), no qual valores entre 5 e 10 indicam forte correlação entre preditores.</p>
 
-<pre><code># 2.1 Modelo Linear classico (LM) como referencia inicial
-mod_lm &lt;- lm(casos ~ t + ur + pm25, data = dados_mod)
+<pre><code># 2.1 Avaliacao de correlacao e multicolinearidade (GVIF) entre preditoras ambientais
+cor(dados_mod[, c("t", "ur", "pm25")], use = "complete.obs")
+
+# Modelo Linear classico (LM) de referencia
+mod_lm &lt;- lm(casos ~ t + ur + pm25 + dia_semana, data = dados_mod)
 summary(mod_lm)
 
-# 2.2 GLM de Poisson com funcao de ligacao logaritmica
+if (requireNamespace("car", quietly = TRUE)) {
+  car::vif(mod_lm) # Checagem de multicolinearidade (GVIF)
+}
+
+# 2.2 GLM de Poisson com ligacao logaritmica
 mod_pois &lt;- glm(
-  casos ~ t + ur + pm25,
+  casos ~ t + ur + pm25 + dia_semana,
   family = poisson(link = "log"),
   data = dados_mod
 )
 summary(mod_pois)
 
-# Razao de taxas (IRR = exp(beta)) e checagem de dispersao
-round(exp(coef(mod_pois)), 4)
 disp_pois &lt;- sum(residuals(mod_pois, type = "pearson")^2) / df.residual(mod_pois)
 cat("Razao de dispersao de Pearson (Poisson):", round(disp_pois, 2), "\n")
 </code></pre>
 
 <h2>2. Superdispersão, Binomial Negativa e Modelos Inflacionados de Zeros</h2>
 
-<p style="text-align: justify;">A distribuição de Poisson apresenta uma limitante, já que obrigatoriamente a média deve ser igual à variância. Essa condicionante, quando não satisfeita, pode ocasionar um fenômeno conhecido como superdispersão, que acontece quando a dispersão dos dados é maior do que a prescrita pelo modelo. Dessa forma, um ajuste inadequado pode provocar uma subestimação dos parâmetros. Como alternativa, há o modelo de regressão binomial negativa, que apresenta um parâmetro a mais no cálculo da variância, sendo que seu valor positivo pode ser maior que a média, incorporando assim o fenômeno da superdispersão (TURKMAN; SILVA, 2000; PAYNE et al., 2018).</p>
+<p style="text-align: justify;">Na distribuição de Poisson, dada por <code style="font-family: monospace;">P(Y = y) = (e^-λ · λ^y) / y!</code>, exige-se que <code style="font-family: monospace;">E(Y) = Var(Y) = λ</code> (LORD; MANNERING, 2010; DUNN; SMYTH, 2018). Quando a variância observada supera a média, ocorre <strong style="font-weight: 700;">superdispersão</strong> (MCCULLAGH; NELDER, 1972), fazendo com que o modelo de Poisson subestime os erros padrão. A distribuição <strong style="font-weight: 700;">binomial negativa</strong> contorna essa limitação ao incluir um parâmetro adicional de dispersão, resultando em <code style="font-family: monospace;">E(Y) = μ</code> e <code style="font-family: monospace;">Var(Y) = μ + μ²/φ</code> (TURKMAN; SILVA, 2000; PAYNE et al., 2018).</p>
 
 <div style="margin: 1.4rem 0; padding: 1.15rem; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.35); background: #FFFFFF; overflow-x: auto;">
     <svg viewBox="0 0 780 265" width="100%" style="max-width: 780px; display: block; margin: 0 auto; font-family: system-ui, -apple-system, sans-serif;" role="img" aria-label="Ilustração de superdispersão com Média igual a 50 e Variância igual a 467">
         <text x="390" y="22" text-anchor="middle" font-size="13.5" font-weight="700" fill="#000000">Exemplo de Superdispersão (Média e Variância Diferentes)</text>
-
-        <!-- Eixos -->
         <line x1="75" y1="42" x2="75" y2="215" stroke="#000000" stroke-width="1.6" />
         <line x1="75" y1="215" x2="740" y2="215" stroke="#000000" stroke-width="1.6" />
-
-        <!-- Rótulos do eixo Y -->
         <text x="66" y="54" text-anchor="end" font-size="11" fill="#000000">70</text>
         <text x="66" y="81" text-anchor="end" font-size="11" fill="#000000">60</text>
         <text x="66" y="108" text-anchor="end" font-size="11" fill="#000000">50</text>
@@ -109,8 +111,6 @@ cat("Razao de dispersao de Pearson (Poisson):", round(disp_pois, 2), "\n")
         <text x="66" y="162" text-anchor="end" font-size="11" fill="#000000">30</text>
         <text x="66" y="189" text-anchor="end" font-size="11" fill="#000000">20</text>
         <text x="66" y="214" text-anchor="end" font-size="11" fill="#000000">10</text>
-
-        <!-- Nuvem dispersa de pontos (simulando alta dispersão em torno da curva) -->
         <g fill="none" stroke="#64748B" stroke-width="1.1" opacity="0.72">
             <polygon points="105,130 110,125 115,130 110,135" />
             <polygon points="122,82 127,77 132,82 127,87" />
@@ -148,93 +148,162 @@ cat("Razao de dispersao de Pearson (Poisson):", round(disp_pois, 2), "\n")
             <polygon points="702,128 707,123 712,128 707,133" />
             <polygon points="720,186 725,181 730,186 725,191" />
         </g>
-
-        <!-- Curva de tendência -->
         <path d="M 95,88 Q 410,104 730,164" fill="none" stroke="#DC2626" stroke-width="2.2" />
-
-        <!-- Caixa com Média e Variância -->
         <text x="105" y="176" font-size="12.5" font-weight="600" fill="#000000">Variância = 467</text>
         <text x="105" y="196" font-size="12.5" font-weight="600" fill="#000000">Média = 50</text>
-
         <text x="390" y="248" text-anchor="middle" font-size="11.5" fill="#000000">Fonte: adaptado da dissertação (autoria própria, 2019).</text>
     </svg>
 </div>
 
-<p style="text-align: justify;">Um outro evento que pode levar a uma superdispersão nos dados é a presença de excessos de zeros, representado neste trabalho pela alta quantidade de não registro do desfecho estudado. Nesses casos, a solução é utilizar modelos inflacionados de zeros, que nada mais são do que a combinação de distribuições de probabilidade com uma componente referente aos valores nulos (OB, 2017). Nesse contexto, Johnson e Kotz (1969) propõem o ajuste para a distribuição Poisson, no qual os parâmetros são definidos pela proporção de zeros e a média da distribuição excluindo-se os valores nulos; Lawless (2006) adaptou o ajuste para a distribuição binomial negativa, que segue o mesmo princípio de Poisson. Portanto, de acordo com Johnson e Kotz (1969) e Lawless (2006), um modelo inflacionado de zeros é definido como a mistura de duas componentes:</p>
+<p style="text-align: justify;">Além da superdispersão clássica, séries epidemiológicas podem apresentar alta frequência de não registro do desfecho, exigindo <strong style="font-weight: 700;">modelos inflacionados de zeros</strong> (OB, 2017; JOHNSON; KOTZ, 1969; LAWLESS, 2006), definidos como a mistura entre uma componente de zeros estruturais com probabilidade <code style="font-family: monospace;">p</code> e uma distribuição discreta (Poisson ou binomial negativa) com probabilidade <code style="font-family: monospace;">(1 - p)</code>. Enquanto Lambert (1992) e Ridout et al. (2001) aplicaram esses modelos em séries com 24% a 81% de zeros, adotamos aqui como critério prático o uso de modelos inflacionados/ajustados a zeros quando a proporção de não registros ultrapassa <strong style="font-weight: 700;">30%</strong>.</p>
 
-<div style="margin: 1rem 0; padding: 0.95rem 1.15rem; border-radius: 8px; border-left: 4px solid #2563EB; background: rgba(37, 99, 235, 0.06); font-size: 0.95rem; overflow-x: auto;">
-    <div><strong style="font-weight: 700;">I) Componente composta dos valores nulos do conjunto de dados:</strong> <code style="font-family: monospace;">p + (1 - p)P(Y = 0)</code></div>
-    <div style="margin-top: 0.45rem;"><strong style="font-weight: 700;">II) Componente formada por valores diferentes de zero:</strong> <code style="font-family: monospace;">P(Y = y) = (1 - p)P(Y = y), &nbsp; y = 1, 2, ...</code></div>
-</div>
-
-<p style="text-align: justify;">Em que <code style="font-family: monospace;">0 &lt; p &lt; 1</code> é a probabilidade de zeros e <code style="font-family: monospace;">Y</code> uma variável aleatória que segue uma distribuição de probabilidade discreta. Em particular, nesse estudo, tem-se o interesse nas distribuições Poisson ou binomial negativa. No que diz respeito aos excessos, na literatura, não há uma porcentagem mínima de zeros presentes na amostra que caracterizam um excesso de zeros. Por exemplo, Lambert (1992) utilizou o modelo Poisson inflacionado de zeros para analisar dados cuja porcentagem de zeros foi de 81%. Ridout et al. (2001) compararam os modelos Poisson inflacionado de zeros e binomial negativa inflacionado de zeros utilizando um conjunto de dados com 71% de zeros e o outro com 24% de zeros. Dessa forma, utilizar um modelo inflacionado de zeros fica a critério do pesquisador para julgar se a frequência de zeros é natural da amostra ou não. Nesse trabalho, dados com porcentagens de não registro de desfecho acima de 30% foram analisados por meio de modelos inflacionados de zeros.</p>
-
-<pre><code># 3.1 Regressao Binomial Negativa (acomoda superdispersao)
+<pre><code># 3.1 GLM Binomial Negativa (acomoda superdispersao)
 library(MASS)
-mod_nb &lt;- glm.nb(casos ~ t + ur + pm25, data = dados_mod)
+mod_nb &lt;- glm.nb(casos ~ t + ur + pm25 + dia_semana, data = dados_mod)
 summary(mod_nb)
-cat("AIC Poisson:", round(AIC(mod_pois), 2), "| AIC Binomial Negativa:", round(AIC(mod_nb), 2), "\n")
 
-# 3.2 Avaliar proporcao de zeros no desfecho (ex.: obitos)
-prop_zeros_obitos &lt;- mean(dados_mod$obitos == 0) * 100
-cat("Percentual de zeros em obitos:", round(prop_zeros_obitos, 1), "%\n")
-
-# Se houver excesso de zeros relevante (ex.: &gt; 30%), ajustar modelo inflacionado de zeros
-if (requireNamespace("pscl", quietly = TRUE)) {
-  mod_zinb &lt;- pscl::zeroinfl(obitos ~ t + ur + pm25 | ur + pm25, data = dados_mod, dist = "negbin")
-  summary(mod_zinb)
-}
+# 3.2 Avaliar proporcao de zeros em casos e obitos
+cat("Zeros em casos (%):", round(mean(dados_mod$casos == 0) * 100, 1), "%\n")
+cat("Zeros em obitos (%):", round(mean(dados_mod$obitos == 0) * 100, 1), "%\n")
 </code></pre>
 
-<h2>3. Modelos Aditivos Generalizados (GAM) e Extensão GAMLSS</h2>
+<h2>3. Modelos Aditivos Generalizados (GAM), GAMLSS e Ajuste Sazonal</h2>
 
-<p style="text-align: justify;">Uma extensão dos MLGs são os modelos aditivos generalizados (GAM), em que a função de ligação permite descrever possíveis relações não linearidades entre a variável resposta e as variáveis preditoras, por meio de funções de suavização, como por exemplo, <em>splines</em>, <em>loess</em>, etc. (HASTIE; TIBSHIRANI, 1990).</p>
+<p style="text-align: justify;">Os modelos aditivos generalizados (GAM) estendem os MLGs incorporando funções de suavização não paramétricas (como <em>splines</em>) para capturar não linearidades (HASTIE; TIBSHIRANI, 1990). Já os <strong style="font-weight: 700;">GAMLSS</strong> (RIGBY; STASINOPOULOS, 2007) ampliam essa abordagem para cerca de 150 distribuições (incluindo famílias fora da família exponencial e distribuições de mistura como ZIP, ZINBI, ZAP e ZANBI), modelando parâmetros de locação (<code style="font-family: monospace;">μ</code>), escala (<code style="font-family: monospace;">σ</code>) e forma (<code style="font-family: monospace;">ν</code> e <code style="font-family: monospace;">τ</code>) (FAHRMEIR et al., 2013; RIGBY et al., 2017; RAMIRES et al., 2018; KNEIB et al., 2019; GUNEY; GOODWIN; RIQUELME, 2019).</p>
 
-<p style="text-align: justify;">Embora os modelos mencionados acima sejam ainda muito utilizados na literatura, esses permitem modelar apenas a média em função de variáveis explanatórias. Os modelos aditivos generalizados para locação, escala e forma (GAMLSS), propostos por Rigby e Stasinopoulos (2007), são uma extensão dos MLGs. Sua vantagem principal é a viabilidade de utilizar distribuições de probabilidades que não pertencem à família exponencial (FAHRMEIR et al., 2013; KNEIB et al., 2019). Este modelo é semi-paramétrico, pois possibilita relacionar as variáveis explanatórias com os parâmetros dos modelos utilizando funções paramétricas ou não paramétricas (GUNEY; GOODWIN; RIQUELME, 2019).</p>
-
-<p style="text-align: justify;">Para definir um GAMLSS, suponha <code style="font-family: monospace;">y_1, ..., y_n</code> uma amostra aleatória proveniente de uma distribuição com função de probabilidades ou densidade <code style="font-family: monospace;">f(y)</code> condicionada a um vetor de parâmetros desconhecidos <code style="font-family: monospace;">θ = (θ_1, θ_2, θ_3, θ_4)^T = (μ, σ, ν, τ)^T</code>. Os parâmetros <code style="font-family: monospace;">θ_1 = μ</code> e <code style="font-family: monospace;">θ_2 = σ</code> geralmente estão relacionados à locação e escala, respectivamente, enquanto que <code style="font-family: monospace;">θ_3 = ν</code> e <code style="font-family: monospace;">θ_4 = τ</code>, quando presentes, são condicionados à forma, como a assimetria e curtose, respectivamente (HASTIE; TIBSHIRANI, 1990; RIGBY et al., 2017; RAMIRES et al., 2018). Considere, ainda, <code style="font-family: monospace;">x_ik = (x_1i, ..., x_ni)^T</code> um vetor coluna de variáveis explicativas da i-ésima observação do k-ésimo parâmetro (<code style="font-family: monospace;">k = 1, 2, 3, 4</code>). Então a função de ligação monótona <code style="font-family: monospace;">g_k(·)</code> relacionando o k-ésimo parâmetro <code style="font-family: monospace;">θ_k</code> às variáveis preditoras por meio de um modelo aditivo é dada por:</p>
+<p style="text-align: justify;">Para controlar a <strong style="font-weight: 700;">sazonalidade</strong> das séries meteorológicas e de saúde ao longo dos anos (ALVARES et al., 2013) e, ao mesmo tempo, manter os efeitos das variáveis ambientais (<code style="font-family: monospace;">t</code>, <code style="font-family: monospace;">ur</code>, <code style="font-family: monospace;">pm25</code>) na forma paramétrica para o cálculo direto do <strong style="font-weight: 700;">Risco Relativo (RR)</strong>, especificamos o modelo semi-paramétrico com <strong style="font-weight: 700;">splines penalizados no tempo</strong> e controle por dia da semana (TADANO; UGAYA; FRANCO, 2010; ARDILES et al., 2017; RAMIRES et al., 2019):</p>
 
 <div style="margin: 1.25rem 0; padding: 1.1rem 1.25rem; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.35); background: #FFFFFF; overflow-x: auto;">
-    <div style="text-align: center; font-size: 1.05rem; font-weight: 600; color: #000000; margin-bottom: 0.85rem; font-family: 'Cambria Math', 'Times New Roman', serif;">
-        g<sub>k</sub>(θ<sub>ki</sub>) = α + ∑<sub>j=1</sub><sup>p<sub>k</sub></sup> β<sub>jk</sub> x<sub>ji</sub> + ∑<sub>m=1</sub><sup>J<sub>k</sub></sup> h<sub>mk</sub>(x<sub>mi</sub>), &nbsp;&nbsp;&nbsp;&nbsp; (1)
+    <div style="text-align: center; font-size: 1.05rem; font-weight: 600; color: #000000; margin-bottom: 0.75rem; font-family: 'Cambria Math', 'Times New Roman', serif;">
+        g<sub>1</sub>(μ<sub>i</sub>) = α + ∑<sub>j=1</sub><sup>p</sup> β<sub>j</sub> x<sub>ji</sub> + h<sub>1</sub>(tempo<sub>i</sub>)
     </div>
-    <p style="text-align: justify; margin: 0; font-size: 0.96rem; line-height: 1.55; color: #000000;">
-        em que <code style="font-family: monospace;">i = 1, ..., n</code>; <code style="font-family: monospace;">α</code> é um coeficiente de regressão, <code style="font-family: monospace;">β_k = (β_1k, ..., β_p_kk)^T</code> é um vetor de coeficientes de regressão de ordem <code style="font-family: monospace;">p_k</code> e a função <code style="font-family: monospace;">h_mk(·)</code> é uma função suavizadora não-paramétrica da variável explicativa <code style="font-family: monospace;">x_mi</code>. O modelo (1) é conhecido como GAMLSS (RIGBY; STASINOPOULOS, 2007).
+    <p style="text-align: justify; margin: 0; font-size: 0.95rem; line-height: 1.55; color: #000000;">
+        onde <code style="font-family: monospace;">g_1(·)</code> é a função de ligação logarítmica, <code style="font-family: monospace;">α</code> é o intercepto, <code style="font-family: monospace;">β_j</code> são os coeficientes lineares das covariáveis ambientais (<code style="font-family: monospace;">t</code>, <code style="font-family: monospace;">ur</code>, <code style="font-family: monospace;">pm25</code>) e dos dias da semana (<code style="font-family: monospace;">dia_semana</code>), e <code style="font-family: monospace;">h_1(tempo_i)</code> representa o <em>spline</em> penalizado que absorve a sazonalidade e a tendência temporal (RIGBY; STASINOPOULOS, 2007; ARDILES et al., 2017).
     </p>
 </div>
 
-<p style="text-align: justify;">Atualmente existem aproximadamente 150 diferentes modelos probabilísticos disponíveis no pacote GAMLSS, dentre elas as contínuas (normal, exponencial, gama, beta, etc.) e as discretas (Poisson, binomial, binomial negativa, etc.) ou de mistura (Poisson zero inflacionada, binomial zero inflacionada, Gaussiana inversa zero ajustada, etc.).</p>
+<pre><code># 4.1 GAM (mgcv) com spline penalizado no tempo e termos lineares nas exposicoes
+library(mgcv)
+mod_gam &lt;- gam(
+  casos ~ t + ur + pm25 + dia_semana + s(tempo, k = 44, bs = "cr"),
+  family = nb(),
+  data = dados_mod,
+  method = "REML"
+)
+summary(mod_gam)
 
-<pre><code># 4.1 GAM com funcoes suaves (splines) para variaveis ambientais e tempo
-if (requireNamespace("mgcv", quietly = TRUE)) {
-  library(mgcv)
-  mod_gam &lt;- gam(
-    casos ~ s(tempo, k = 12, bs = "cr") + s(t, k = 6) + s(ur, k = 6) + s(pm25, k = 6),
-    family = nb(),
-    data = dados_mod,
-    method = "REML"
-  )
-  print(summary(mod_gam))
-  cat("AIC GAM (nb):", round(AIC(mod_gam), 2), "\n")
-}
+# 4.2 GAMLSS com spline penalizado pb(tempo), stepwise (stepGAIC) e comparacao (ICtab)
+library(gamlss)
+library(bbmle)
 
-# 4.2 GAMLSS modelando locacao (mu) e escala (sigma) com termos suaves pb()
-if (requireNamespace("gamlss", quietly = TRUE)) {
-  library(gamlss)
-  mod_gamlss &lt;- gamlss(
-    casos ~ pb(tempo) + pb(t) + pb(ur) + pb(pm25),
-    sigma.formula = ~ pb(t) + ur,
-    family = NBI,
-    data = dados_mod,
-    trace = FALSE
-  )
-  print(summary(mod_gamlss))
-  cat("AIC GAMLSS (NBI):", round(AIC(mod_gamlss), 2), "\n")
-}
+fit_po &lt;- gamlss(
+  casos ~ t + ur + pm25 + dia_semana + pb(tempo),
+  family = PO, data = dados_mod, trace = FALSE
+)
+
+fit_nbi &lt;- gamlss(
+  casos ~ t + ur + pm25 + dia_semana + pb(tempo),
+  family = NBI, data = dados_mod, trace = FALSE
+)
+
+fit_zanbi &lt;- gamlss(
+  casos ~ t + ur + pm25 + dia_semana + pb(tempo),
+  family = ZANBI, data = dados_mod, trace = FALSE
+)
+
+# Selecao stepwise baseada no GAIC
+fit_nbi_step &lt;- stepGAIC(fit_nbi, trace = FALSE)
+
+# Comparacao formal pelo criterio de Akaike (AIKAIKE, 1974; PAULA, 2010; RAMIRES et al., 2019)
+ICtab(fit_po, fit_nbi, fit_zanbi, type = "AIC", weights = TRUE, delta = TRUE, sort = TRUE)
+</code></pre>
+
+<h2>4. Avaliação dos Ajustes pela Análise Gráfica dos Resíduos</h2>
+
+<p style="text-align: justify;">Além dos critérios de informação como o <code style="font-family: monospace;">AIC = -2 ln[L(θ)] + 2k</code> (AIKAIKE, 1974; PAULA, 2010; RAMIRES et al., 2019), a validação do modelo final exige a <strong style="font-weight: 700;">análise gráfica dos resíduos</strong> (<em>deviance residuals</em> / resíduos quantílicos normalizados), que seguem aproximadamente uma distribuição normal padrão quando o modelo está bem especificado (WILLIAMS, 2006; DUNN; SMYTH, 2018). Espera-se que os resíduos fiquem dispersos aleatoriamente em torno de zero, com variância constante e concentrados predominantemente entre <strong style="font-weight: 700;">−2 e 2</strong> (BEGG, 2009; FENG; LI; SADEGHPOUR, 2020).</p>
+
+<pre><code># 5.1 Comparacao visual da evolucao dos residuos entre os modelos
+# Observe como a dispersao fora de [-2, 2] e a assimetria reduzem ao evoluir do LM/Poisson para NBI/GAM/GAMLSS
+par(mfrow = c(2, 2))
+
+# 1) Residuos padronizados do Modelo Linear (LM)
+plot(fitted(mod_lm), rstandard(mod_lm),
+     main = "1. LM: Residuos vs Ajustados", xlab = "Ajustados", ylab = "Residuos", pch = 16, col = rgb(0,0,0,0.3))
+abline(h = c(-2, 0, 2), col = c("red", "blue", "red"), lty = c(2, 1, 2))
+
+# 2) Residuos Deviance do GLM Poisson
+plot(fitted(mod_pois), residuals(mod_pois, type = "deviance"),
+     main = "2. GLM Poisson: Residuos Deviance", xlab = "Ajustados", ylab = "Deviance", pch = 16, col = rgb(0,0,0,0.3))
+abline(h = c(-2, 0, 2), col = c("red", "blue", "red"), lty = c(2, 1, 2))
+
+# 3) Residuos Deviance do GAM Binomial Negativa com spline temporal
+plot(fitted(mod_gam), residuals(mod_gam, type = "deviance"),
+     main = "3. GAM (NB + spline tempo)", xlab = "Ajustados", ylab = "Deviance", pch = 16, col = rgb(0,0,0,0.3))
+abline(h = c(-2, 0, 2), col = c("red", "blue", "red"), lty = c(2, 1, 2))
+
+# 4) Residuos quantilicos normalizados do GAMLSS (NBI + pb(tempo))
+plot(fitted(fit_nbi), residuals(fit_nbi),
+     main = "4. GAMLSS (NBI + pb(tempo))", xlab = "Ajustados", ylab = "Residuos Quantilicos", pch = 16, col = rgb(0,0,0,0.3))
+abline(h = c(-2, 0, 2), col = c("red", "blue", "red"), lty = c(2, 1, 2))
+
+par(mfrow = c(1, 1))
+
+# Painel completo de diagnostico do GAMLSS (residuos vs ajustados, indice, densidade e QQ-plot)
+plot(fit_nbi)
+</code></pre>
+
+<h2>5. Cálculo e Interpretação do Risco Relativo (RR)</h2>
+
+<p style="text-align: justify;">A mensuração da magnitude da associação entre uma variável ambiental de exposição e o desfecho em saúde é realizada por meio do <strong style="font-weight: 700;">Risco Relativo (RR)</strong>, definido como a razão entre a ocorrência esperada nos expostos e nos não expostos: <code style="font-family: monospace;">RR(x) = E(Y | x) / E(Y | x = 0)</code> (WAGNER, 1998; BAXTER et al., 1997; STARE; MAUCORT-BOULCH, 2016; TENNY; HOFFMAN, 2019). Como o modelo final utiliza função de ligação logarítmica e mantém os termos ambientais de forma linear paramétrica (<code style="font-family: monospace;">β_j x_ji</code>), o Risco Relativo associado a um incremento <code style="font-family: monospace;">x</code> da variável explicativa é obtido diretamente por:</p>
+
+<div style="margin: 1.25rem 0; padding: 1.1rem 1.25rem; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.35); background: #FFFFFF; overflow-x: auto;">
+    <div style="text-align: center; font-size: 1.05rem; font-weight: 600; color: #000000; margin-bottom: 0.75rem; font-family: 'Cambria Math', 'Times New Roman', serif;">
+        RR<sub>(x)</sub> = exp(β · x)
+    </div>
+    <p style="text-align: justify; margin: 0; font-size: 0.95rem; line-height: 1.55; color: #000000;">
+        Valores de <code style="font-family: monospace;">RR &gt; 1</code> indicam fator de risco, <code style="font-family: monospace;">RR &lt; 1</code> indicam fator de proteção e <code style="font-family: monospace;">RR = 1</code> (ou intervalo de confiança de 95% contendo o valor 1) indica ausência de associação estatisticamente significativa ao nível de 5% (HANCOCK; KENT, 2016).
+    </p>
+</div>
+
+<pre><code># 6.1 Calculo do Risco Relativo (RR) e IC 95% a partir dos betas do modelo final
+mod_final &lt;- fit_nbi # Modelo GAMLSS selecionado
+
+# Extrair coeficientes (betas) e erros padrao do parametro de locacao (mu)
+coefs &lt;- coef(mod_final, what = "mu")
+ep &lt;- sqrt(diag(vcov(mod_final)))[names(coefs)]
+
+# Selecionar as variaveis ambientais de interesse (t, ur, pm25)
+vars_amb &lt;- c("t", "ur", "pm25")
+beta_amb &lt;- coefs[vars_amb]
+ep_amb &lt;- ep[vars_amb]
+
+# RR para incremento de 1 unidade (ex.: +1 °C, +1% UR, +1 ug/m³ de PM2.5)
+tabela_rr_unit &lt;- data.frame(
+  Variavel = vars_amb,
+  Incremento = c("+1 °C", "+1 %", "+1 µg/m³"),
+  Beta = round(beta_amb, 5),
+  RR = round(exp(beta_amb), 4),
+  IC_inf_95 = round(exp(beta_amb - 1.96 * ep_amb), 4),
+  IC_sup_95 = round(exp(beta_amb + 1.96 * ep_amb), 4),
+  Variacao_Perc = round((exp(beta_amb) - 1) * 100, 2)
+)
+print(tabela_rr_unit, row.names = FALSE)
+
+# RR para incrementos epidemiologicos maiores (ex.: +5 °C na temperatura, +10 % na UR, +10 µg/m³ no PM2.5)
+inc &lt;- c(t = 5, ur = 10, pm25 = 10)
+tabela_rr_inc &lt;- data.frame(
+  Variavel = vars_amb,
+  Incremento = c("+5 °C", "+10 %", "+10 µg/m³"),
+  RR = round(exp(beta_amb * inc), 4),
+  IC_inf_95 = round(exp((beta_amb - 1.96 * ep_amb) * inc), 4),
+  IC_sup_95 = round(exp((beta_amb + 1.96 * ep_amb) * inc), 4),
+  Variacao_Perc = round((exp(beta_amb * inc) - 1) * 100, 2)
+)
+print(tabela_rr_inc, row.names = FALSE)
 </code></pre>
 
 <div class="callout callout-warning" style="text-align: justify;">
-    ⚠️ <strong style="font-weight: 700;">Critério de Seleção e Diagnóstico:</strong> Não escolha o modelo apenas pelo menor valor de <code style="font-family: monospace;">AIC</code>. Verifique a coerência epidemiológica das variáveis, a distribuição dos resíduos e a adequação da suavização (<code style="font-family: monospace;">gam.check()</code> ou <code style="font-family: monospace;">plot()</code>), evitando superajuste (<em>overfitting</em>) nos termos não paramétricos.
+    ⚠️ <strong style="font-weight: 700;">Compatibilidade entre Splines e Cálculo do RR:</strong> Se você colocar <code style="font-family: monospace;">pb(pm25)</code> ou <code style="font-family: monospace;">s(t)</code> como termo não paramétrico, não haverá um único coeficiente <code style="font-family: monospace;">β</code> linear para aplicar diretamente em <code style="font-family: monospace;">exp(β·x)</code>. Por isso, mantemos o <em>spline</em> no controle temporal (<code style="font-family: monospace;">pb(tempo)</code> ou <code style="font-family: monospace;">s(tempo)</code>) e as variáveis de exposição (<code style="font-family: monospace;">t</code>, <code style="font-family: monospace;">ur</code>, <code style="font-family: monospace;">pm25</code>) na forma paramétrica!
 </div>
 
 <div class="lesson-footer">
