@@ -2,15 +2,15 @@
 
 <h1>Projeto Prático - Dia 2: do Modelo Linear ao GAM e GAMLSS</h1>
 
-<p style="text-align: justify;">Nesta etapa prática, vamos trabalhar com dados diários de saúde (<code style="font-family: monospace;">dado_saude.csv</code>) e variáveis ambientais (<code style="font-family: monospace;">dado_ibirapuera.csv</code>), percorrendo de forma progressiva a teoria da dissertação e aplicando cada abordagem diretamente no R[cite: 1, 2, 3]. A modelagem de um fenômeno de interesse baseia-se em duas componentes centrais: a seleção das variáveis explicativas e a escolha da distribuição de probabilidade adequada para a variável resposta, permitindo inferir comportamentos e associações a partir de uma simplificação matemática da realidade (Montgomery, Peck &amp; Vining, 2006; Paiva &amp; Cecatti, 2008)[cite: 1].</p>
+<p style="text-align: justify;">Nesta etapa prática, vamos trabalhar com dados diários de saúde (<code style="font-family: monospace;">dado_saude.csv</code>) e variáveis ambientais (<code style="font-family: monospace;">dado_ibirapuera.csv</code>), percorrendo de forma progressiva a teoria da dissertação e aplicando cada abordagem diretamente no R. A modelagem de um fenômeno de interesse é pautada sobre duas componentes fundamentais, o conjunto de variáveis selecionadas e a distribuição de probabilidade associada à variável resposta, que deve ser a mais adequada para descrever o fenômeno, permitindo assim que se realize inferências sobre o comportamento assim como entre as associações das variáveis. O processo de modelagem se traduz na utilização de modelos para descrever um fenômeno real e sua evolução a partir da linguagem matemática que simplifica a realidade descrita (MONTGOMERY, D. C.; PECK, E. A.; VINING, 2006; PAIVA DJACYR MAGNA CABRAL; CECATTI, J. G., 2008).</p>
 
 <div class="callout callout-tip" style="text-align: justify;">
-    💡 <strong style="font-weight: 700;">Roteiro da Aula:</strong> Leia cada bloco teórico com atenção às referências e pressupostos e execute o script em R logo em seguida, observando como o comportamento dos dados (contagens, dispersão, zeros e não linearidades) guia a escolha do modelo[cite: 1, 2, 3].
+    💡 <strong style="font-weight: 700;">Roteiro da Aula:</strong> Leia cada bloco teórico com atenção às referências e às formulações matemáticas e execute o script em R logo em seguida, observando como o comportamento dos dados (contagens, superdispersão, excesso de zeros e não linearidades) guia a escolha do modelo.
 </div>
 
 <h2>0. Preparação do Ambiente, Leitura e Integração dos Dados</h2>
 
-<p style="text-align: justify;">Antes de ajustar os modelos, limpamos o ambiente de trabalho, carregamos os pacotes necessários e unimos a série diária de saúde às variáveis ambientais da estação (<code style="font-family: monospace;">t</code>, <code style="font-family: monospace;">ur</code> e <code style="font-family: monospace;">pm25</code>). Como <code style="font-family: monospace;">dado_saude.csv</code> traz registros individuais por internação/ocorrência, agregamos por data para obter a série diária de desfechos (como <code style="font-family: monospace;">casos</code> e <code style="font-family: monospace;">MORTE</code>) e preenchemos dias sem ocorrência com zero após o <code style="font-family: monospace;">left_join</code> com a base ambiental[cite: 1, 3, 4].</p>
+<p style="text-align: justify;">Antes de ajustar os modelos, limpamos o ambiente de trabalho, carregamos os pacotes necessários e unimos a série diária de saúde às variáveis ambientais da estação (<code style="font-family: monospace;">t</code>, <code style="font-family: monospace;">ur</code> e <code style="font-family: monospace;">pm25</code>). Como <code style="font-family: monospace;">dado_saude.csv</code> traz registros individuais, agregamos por data para obter a série diária de desfechos (como <code style="font-family: monospace;">casos</code> e <code style="font-family: monospace;">MORTE</code>) e preenchemos dias sem ocorrência com zero após o <code style="font-family: monospace;">left_join</code> com a base ambiental.</p>
 
 <pre><code>rm(list = ls()) # Remove todos os objetos do ambiente para comecar do zero
 
@@ -65,9 +65,11 @@ head(dados_mod)
 summary(dados_mod[, c("t", "ur", "pm25", "casos", "obitos")])
 </code></pre>
 
-<h2>1. Regressão Linear e Modelos Lineares Generalizados (GLM)</h2>
+<h2>1. Regressão Linear e Modelos Lineares Generalizados (MLGs)</h2>
 
-<p style="text-align: justify;">Os Modelos Lineares Generalizados (MLGs), propostos por Nelder e Wedderburn (1972), estendem os modelos clássicos de regressão linear e são amplamente aplicados a dados de contagem quando a variável resposta pertence à família exponencial (Tadano, Ugaya &amp; Franco, 2010; Fahrmeir et al., 2013)[cite: 1]. Ao contrário da regressão linear clássica — que assume erros normais e variância constante —, o GLM organiza-se em três componentes fundamentais: a componente aleatória (distribuição da resposta), a componente sistemática ou preditor linear e a função de ligação que conecta ambas (Tadano, Ugaya &amp; Franco, 2010; Fahrmeir et al., 2013)[cite: 1]. Em dados de contagem, a distribuição de Poisson é frequentemente utilizada como ponto de partida, exigindo média igual à variância (Lord &amp; Mannering, 2010)[cite: 2].</p>
+<p style="text-align: justify;">Os modelos lineares generalizados (MLGs), apresentados em 1972 por Nelder e Wedderburn, abrangem os modelos de regressão linear simples e múltiplas e são amplamente utilizados para o estudo de dados de contagem, em aplicações onde a variável resposta segue uma distribuição pertencente à família exponencial. Esses modelos são uma extensão dos modelos clássicos de regressão e são formados por três componentes básicas: a componente aleatória, a sistemática ou preditor linear e a função de ligação que conecta as anteriores (TADANO; UGAYA; FRANCO, 2010; FAHRMEIR et al., 2013).</p>
+
+<p style="text-align: justify;">No contexto de análise de dados de contagem — ou seja, valores inteiros que representam o número de ocorrência de um determinado fenômeno —, a distribuição de Poisson é um dos modelos mais utilizados para analisar dados de natureza discreta (LORD; MANNERING, 2010).</p>
 
 <pre><code># 2.1 Modelo Linear classico (LM) como referencia inicial
 mod_lm &lt;- lm(casos ~ t + ur + pm25, data = dados_mod)
@@ -81,7 +83,7 @@ mod_pois &lt;- glm(
 )
 summary(mod_pois)
 
-# Razao de taxas (IRR = exp(beta)) e checagem de superdispersao
+# Razao de taxas (IRR = exp(beta)) e checagem de dispersao
 round(exp(coef(mod_pois)), 4)
 disp_pois &lt;- sum(residuals(mod_pois, type = "pearson")^2) / df.residual(mod_pois)
 cat("Razao de dispersao de Pearson (Poisson):", round(disp_pois, 2), "\n")
@@ -89,9 +91,83 @@ cat("Razao de dispersao de Pearson (Poisson):", round(disp_pois, 2), "\n")
 
 <h2>2. Superdispersão, Binomial Negativa e Modelos Inflacionados de Zeros</h2>
 
-<p style="text-align: justify;">Quando a variância dos dados excede a média — como no exemplo de superdispersão com média 50 e variância 467 —, a distribuição de Poisson torna-se inadequada e pode subestimar os erros padrão dos parâmetros (Lord &amp; Mannering, 2010)[cite: 2, 3]. A regressão binomial negativa contorna esse problema ao incluir um parâmetro adicional na variância, permitindo valores superiores à média (Turkman &amp; Silva, 2000; Payne et al., 2018)[cite: 3].</p>
+<p style="text-align: justify;">A distribuição de Poisson apresenta uma limitante, já que obrigatoriamente a média deve ser igual à variância. Essa condicionante, quando não satisfeita, pode ocasionar um fenômeno conhecido como superdispersão, que acontece quando a dispersão dos dados é maior do que a prescrita pelo modelo. Dessa forma, um ajuste inadequado pode provocar uma subestimação dos parâmetros. Como alternativa, há o modelo de regressão binomial negativa, que apresenta um parâmetro a mais no cálculo da variância, sendo que seu valor positivo pode ser maior que a média, incorporando assim o fenômeno da superdispersão (TURKMAN; SILVA, 2000; PAYNE et al., 2018).</p>
 
-<p style="text-align: justify;">Outra causa frequente de superdispersão em bases de saúde é o excesso de zeros, associado à alta frequência de não registro do desfecho (Ob, 2017)[cite: 3]. Seguindo as formulações de Johnson e Kotz (1969) para a Poisson e de Lawless (2006) para a binomial negativa, um modelo inflacionado de zeros combina uma componente para valores nulos, dada por <code style="font-family: monospace;">p + (1 - p)P(Y = 0)</code>, e outra para valores não nulos, dada por <code style="font-family: monospace;">(1 - p)P(Y = y)</code> para <code style="font-family: monospace;">y = 1, 2, ...</code>, com <code style="font-family: monospace;">0 &lt; p &lt; 1</code>[cite: 3, 4]. Na literatura, não há um percentual mínimo único que defina excesso de zeros — Lambert (1992) analisou dados com 81% de zeros e Ridout et al. (2001) compararam modelos em bases com 71% e 24% de zeros —, cabendo ao pesquisador avaliar a natureza dos zeros; na prática epidemiológica aqui adotada, séries com mais de 30% de não registro do desfecho são tratadas com modelos inflacionados de zeros[cite: 4].</p>
+<div style="margin: 1.4rem 0; padding: 1.15rem; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.35); background: #FFFFFF; overflow-x: auto;">
+    <svg viewBox="0 0 780 265" width="100%" style="max-width: 780px; display: block; margin: 0 auto; font-family: system-ui, -apple-system, sans-serif;" role="img" aria-label="Ilustração de superdispersão com Média igual a 50 e Variância igual a 467">
+        <text x="390" y="22" text-anchor="middle" font-size="13.5" font-weight="700" fill="#000000">Exemplo de Superdispersão (Média e Variância Diferentes)</text>
+
+        <!-- Eixos -->
+        <line x1="75" y1="42" x2="75" y2="215" stroke="#000000" stroke-width="1.6" />
+        <line x1="75" y1="215" x2="740" y2="215" stroke="#000000" stroke-width="1.6" />
+
+        <!-- Rótulos do eixo Y -->
+        <text x="66" y="54" text-anchor="end" font-size="11" fill="#000000">70</text>
+        <text x="66" y="81" text-anchor="end" font-size="11" fill="#000000">60</text>
+        <text x="66" y="108" text-anchor="end" font-size="11" fill="#000000">50</text>
+        <text x="66" y="135" text-anchor="end" font-size="11" fill="#000000">40</text>
+        <text x="66" y="162" text-anchor="end" font-size="11" fill="#000000">30</text>
+        <text x="66" y="189" text-anchor="end" font-size="11" fill="#000000">20</text>
+        <text x="66" y="214" text-anchor="end" font-size="11" fill="#000000">10</text>
+
+        <!-- Nuvem dispersa de pontos (simulando alta dispersão em torno da curva) -->
+        <g fill="none" stroke="#64748B" stroke-width="1.1" opacity="0.72">
+            <polygon points="105,130 110,125 115,130 110,135" />
+            <polygon points="122,82 127,77 132,82 127,87" />
+            <polygon points="135,148 140,143 145,148 140,153" />
+            <polygon points="148,65 153,60 158,65 153,70" />
+            <polygon points="164,118 169,113 174,118 169,123" />
+            <polygon points="180,168 185,163 190,168 185,173" />
+            <polygon points="196,74 201,69 206,74 201,79" />
+            <polygon points="212,102 217,97 222,102 217,107" />
+            <polygon points="228,154 233,149 238,154 233,159" />
+            <polygon points="246,56 251,51 256,56 251,61" />
+            <polygon points="264,138 269,133 274,138 269,143" />
+            <polygon points="282,88 287,83 292,88 287,93" />
+            <polygon points="300,176 305,171 310,176 305,181" />
+            <polygon points="318,70 323,65 328,70 323,75" />
+            <polygon points="338,124 343,119 348,124 343,129" />
+            <polygon points="356,160 361,155 366,160 361,165" />
+            <polygon points="376,84 381,79 386,84 381,89" />
+            <polygon points="395,145 400,140 405,145 400,150" />
+            <polygon points="414,62 419,57 424,62 419,67" />
+            <polygon points="434,112 439,107 444,112 439,117" />
+            <polygon points="452,184 457,179 462,184 457,189" />
+            <polygon points="470,94 475,89 480,94 475,99" />
+            <polygon points="488,150 493,145 498,150 493,155" />
+            <polygon points="508,76 513,71 518,76 513,81" />
+            <polygon points="526,132 531,127 536,132 531,137" />
+            <polygon points="545,192 550,187 555,192 550,197" />
+            <polygon points="564,104 569,99 574,104 569,109" />
+            <polygon points="582,165 587,160 592,165 587,170" />
+            <polygon points="602,88 607,83 612,88 607,93" />
+            <polygon points="622,142 627,137 632,142 627,147" />
+            <polygon points="642,198 647,193 652,198 647,203" />
+            <polygon points="662,116 667,111 672,116 667,121" />
+            <polygon points="682,174 687,169 692,174 687,179" />
+            <polygon points="702,128 707,123 712,128 707,133" />
+            <polygon points="720,186 725,181 730,186 725,191" />
+        </g>
+
+        <!-- Curva de tendência -->
+        <path d="M 95,88 Q 410,104 730,164" fill="none" stroke="#DC2626" stroke-width="2.2" />
+
+        <!-- Caixa com Média e Variância -->
+        <text x="105" y="176" font-size="12.5" font-weight="600" fill="#000000">Variância = 467</text>
+        <text x="105" y="196" font-size="12.5" font-weight="600" fill="#000000">Média = 50</text>
+
+        <text x="390" y="248" text-anchor="middle" font-size="11.5" fill="#000000">Fonte: adaptado da dissertação (autoria própria, 2019).</text>
+    </svg>
+</div>
+
+<p style="text-align: justify;">Um outro evento que pode levar a uma superdispersão nos dados é a presença de excessos de zeros, representado neste trabalho pela alta quantidade de não registro do desfecho estudado. Nesses casos, a solução é utilizar modelos inflacionados de zeros, que nada mais são do que a combinação de distribuições de probabilidade com uma componente referente aos valores nulos (OB, 2017). Nesse contexto, Johnson e Kotz (1969) propõem o ajuste para a distribuição Poisson, no qual os parâmetros são definidos pela proporção de zeros e a média da distribuição excluindo-se os valores nulos; Lawless (2006) adaptou o ajuste para a distribuição binomial negativa, que segue o mesmo princípio de Poisson. Portanto, de acordo com Johnson e Kotz (1969) e Lawless (2006), um modelo inflacionado de zeros é definido como a mistura de duas componentes:</p>
+
+<div style="margin: 1rem 0; padding: 0.95rem 1.15rem; border-radius: 8px; border-left: 4px solid #2563EB; background: rgba(37, 99, 235, 0.06); font-size: 0.95rem; overflow-x: auto;">
+    <div><strong style="font-weight: 700;">I) Componente composta dos valores nulos do conjunto de dados:</strong> <code style="font-family: monospace;">p + (1 - p)P(Y = 0)</code></div>
+    <div style="margin-top: 0.45rem;"><strong style="font-weight: 700;">II) Componente formada por valores diferentes de zero:</strong> <code style="font-family: monospace;">P(Y = y) = (1 - p)P(Y = y), &nbsp; y = 1, 2, ...</code></div>
+</div>
+
+<p style="text-align: justify;">Em que <code style="font-family: monospace;">0 &lt; p &lt; 1</code> é a probabilidade de zeros e <code style="font-family: monospace;">Y</code> uma variável aleatória que segue uma distribuição de probabilidade discreta. Em particular, nesse estudo, tem-se o interesse nas distribuições Poisson ou binomial negativa. No que diz respeito aos excessos, na literatura, não há uma porcentagem mínima de zeros presentes na amostra que caracterizam um excesso de zeros. Por exemplo, Lambert (1992) utilizou o modelo Poisson inflacionado de zeros para analisar dados cuja porcentagem de zeros foi de 81%. Ridout et al. (2001) compararam os modelos Poisson inflacionado de zeros e binomial negativa inflacionado de zeros utilizando um conjunto de dados com 71% de zeros e o outro com 24% de zeros. Dessa forma, utilizar um modelo inflacionado de zeros fica a critério do pesquisador para julgar se a frequência de zeros é natural da amostra ou não. Nesse trabalho, dados com porcentagens de não registro de desfecho acima de 30% foram analisados por meio de modelos inflacionados de zeros.</p>
 
 <pre><code># 3.1 Regressao Binomial Negativa (acomoda superdispersao)
 library(MASS)
@@ -112,9 +188,22 @@ if (requireNamespace("pscl", quietly = TRUE)) {
 
 <h2>3. Modelos Aditivos Generalizados (GAM) e Extensão GAMLSS</h2>
 
-<p style="text-align: justify;">Os Modelos Aditivos Generalizados (GAM) estendem os MLGs ao incorporar funções de suavização não paramétricas — como <em>splines</em> e <em>loess</em> — para capturar relações não lineares entre preditoras e resposta (Hastie &amp; Tibshirani, 1990)[cite: 1]. Contudo, tanto MLGs quanto GAMs modelam apenas a média em função das covariáveis e concentram-se na família exponencial (Fahrmeir et al., 2013; Kneib et al., 2019)[cite: 1, 2].</p>
+<p style="text-align: justify;">Uma extensão dos MLGs são os modelos aditivos generalizados (GAM), em que a função de ligação permite descrever possíveis relações não linearidades entre a variável resposta e as variáveis preditoras, por meio de funções de suavização, como por exemplo, <em>splines</em>, <em>loess</em>, etc. (HASTIE; TIBSHIRANI, 1990).</p>
 
-<p style="text-align: justify;">Os Modelos Aditivos Generalizados para Locação, Escala e Forma (GAMLSS), propostos por Rigby e Stasinopoulos (2007), ampliam essa estrutura para um framework semi-paramétrico com cerca de 150 distribuições de probabilidade — contínuas (normal, exponencial, gama, beta), discretas (Poisson, binomial, binomial negativa) e de mistura (inflacionadas ou ajustadas a zeros) — relacionando parâmetros de locação (<code style="font-family: monospace;">μ</code>), escala (<code style="font-family: monospace;">σ</code>) e forma, como assimetria (<code style="font-family: monospace;">ν</code>) e curtose (<code style="font-family: monospace;">τ</code>), a termos paramétricos e suavizadores não paramétricos por meio de funções de ligação <code style="font-family: monospace;">g_k(θ_ki) = α + Σ β_jk x_ji + Σ h_mk(x_mi)</code> (Hastie &amp; Tibshirani, 1990; Rigby &amp; Stasinopoulos, 2007; Rigby et al., 2017; Ramires et al., 2018; Guney, Goodwin &amp; Riquelme, 2019)[cite: 1, 2].</p>
+<p style="text-align: justify;">Embora os modelos mencionados acima sejam ainda muito utilizados na literatura, esses permitem modelar apenas a média em função de variáveis explanatórias. Os modelos aditivos generalizados para locação, escala e forma (GAMLSS), propostos por Rigby e Stasinopoulos (2007), são uma extensão dos MLGs. Sua vantagem principal é a viabilidade de utilizar distribuições de probabilidades que não pertencem à família exponencial (FAHRMEIR et al., 2013; KNEIB et al., 2019). Este modelo é semi-paramétrico, pois possibilita relacionar as variáveis explanatórias com os parâmetros dos modelos utilizando funções paramétricas ou não paramétricas (GUNEY; GOODWIN; RIQUELME, 2019).</p>
+
+<p style="text-align: justify;">Para definir um GAMLSS, suponha <code style="font-family: monospace;">y_1, ..., y_n</code> uma amostra aleatória proveniente de uma distribuição com função de probabilidades ou densidade <code style="font-family: monospace;">f(y)</code> condicionada a um vetor de parâmetros desconhecidos <code style="font-family: monospace;">θ = (θ_1, θ_2, θ_3, θ_4)^T = (μ, σ, ν, τ)^T</code>. Os parâmetros <code style="font-family: monospace;">θ_1 = μ</code> e <code style="font-family: monospace;">θ_2 = σ</code> geralmente estão relacionados à locação e escala, respectivamente, enquanto que <code style="font-family: monospace;">θ_3 = ν</code> e <code style="font-family: monospace;">θ_4 = τ</code>, quando presentes, são condicionados à forma, como a assimetria e curtose, respectivamente (HASTIE; TIBSHIRANI, 1990; RIGBY et al., 2017; RAMIRES et al., 2018). Considere, ainda, <code style="font-family: monospace;">x_ik = (x_1i, ..., x_ni)^T</code> um vetor coluna de variáveis explicativas da i-ésima observação do k-ésimo parâmetro (<code style="font-family: monospace;">k = 1, 2, 3, 4</code>). Então a função de ligação monótona <code style="font-family: monospace;">g_k(·)</code> relacionando o k-ésimo parâmetro <code style="font-family: monospace;">θ_k</code> às variáveis preditoras por meio de um modelo aditivo é dada por:</p>
+
+<div style="margin: 1.25rem 0; padding: 1.1rem 1.25rem; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.35); background: #FFFFFF; overflow-x: auto;">
+    <div style="text-align: center; font-size: 1.05rem; font-weight: 600; color: #000000; margin-bottom: 0.85rem; font-family: 'Cambria Math', 'Times New Roman', serif;">
+        g<sub>k</sub>(θ<sub>ki</sub>) = α + ∑<sub>j=1</sub><sup>p<sub>k</sub></sup> β<sub>jk</sub> x<sub>ji</sub> + ∑<sub>m=1</sub><sup>J<sub>k</sub></sup> h<sub>mk</sub>(x<sub>mi</sub>), &nbsp;&nbsp;&nbsp;&nbsp; (1)
+    </div>
+    <p style="text-align: justify; margin: 0; font-size: 0.96rem; line-height: 1.55; color: #000000;">
+        em que <code style="font-family: monospace;">i = 1, ..., n</code>; <code style="font-family: monospace;">α</code> é um coeficiente de regressão, <code style="font-family: monospace;">β_k = (β_1k, ..., β_p_kk)^T</code> é um vetor de coeficientes de regressão de ordem <code style="font-family: monospace;">p_k</code> e a função <code style="font-family: monospace;">h_mk(·)</code> é uma função suavizadora não-paramétrica da variável explicativa <code style="font-family: monospace;">x_mi</code>. O modelo (1) é conhecido como GAMLSS (RIGBY; STASINOPOULOS, 2007).
+    </p>
+</div>
+
+<p style="text-align: justify;">Atualmente existem aproximadamente 150 diferentes modelos probabilísticos disponíveis no pacote GAMLSS, dentre elas as contínuas (normal, exponencial, gama, beta, etc.) e as discretas (Poisson, binomial, binomial negativa, etc.) ou de mistura (Poisson zero inflacionada, binomial zero inflacionada, Gaussiana inversa zero ajustada, etc.).</p>
 
 <pre><code># 4.1 GAM com funcoes suaves (splines) para variaveis ambientais e tempo
 if (requireNamespace("mgcv", quietly = TRUE)) {
@@ -145,7 +234,7 @@ if (requireNamespace("gamlss", quietly = TRUE)) {
 </code></pre>
 
 <div class="callout callout-warning" style="text-align: justify;">
-    ⚠️ <strong style="font-weight: 700;">Critério de Seleção e Diagnóstico:</strong> Não escolha o modelo apenas pelo menor valor de <code style="font-family: monospace;">AIC</code>. Verifique a coerência epidemiológica das variáveis, a distribuição dos resíduos e a adequação da suavização (<code style="font-family: monospace;">gam.check()</code> ou <code style="font-family: monospace;">plot()</code>), evitando superajuste (<em>overfitting</em>) nos termos não paramétricos[cite: 1, 2].
+    ⚠️ <strong style="font-weight: 700;">Critério de Seleção e Diagnóstico:</strong> Não escolha o modelo apenas pelo menor valor de <code style="font-family: monospace;">AIC</code>. Verifique a coerência epidemiológica das variáveis, a distribuição dos resíduos e a adequação da suavização (<code style="font-family: monospace;">gam.check()</code> ou <code style="font-family: monospace;">plot()</code>), evitando superajuste (<em>overfitting</em>) nos termos não paramétricos.
 </div>
 
 <div class="lesson-footer">
