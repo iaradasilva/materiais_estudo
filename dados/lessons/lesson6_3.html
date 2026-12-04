@@ -1,0 +1,209 @@
+<span class="badge badge-green">MÓDULO 06 • EXERCÍCIOS PRÁTICOS E GABARITO</span>
+
+<h1>Exercícios Práticos: Modelagem, Resíduos e Risco Relativo (2011–2021)</h1>
+
+<p style="text-align: justify;">Esta atividade consolida todo o fluxo desenvolvido no <strong>Projeto Prático - Dia 2</strong> utilizando os arquivos <code>dado_saude.csv</code> e <code>dado_ibirapuera.csv</code> no período de <strong>01/01/2011 a 31/12/2021</strong>. O objetivo é praticar a filtragem por recorte populacional, a escolha da distribuição de probabilidade adequada, o diagnóstico gráfico dos resíduos e o cálculo do <strong>Risco Relativo (RR)</strong> a partir dos coeficientes estimados pelo modelo final.</p>
+
+<div class="callout callout-tip" style="text-align: justify;">
+    💡 <strong>Como trabalhar nesta etapa:</strong> Tente construir o seu próprio script no RStudio seguindo os três exercícios abaixo antes de abrir o gabarito. Ao final, compare seus resultados (AIC, distribuição dos resíduos e valores de RR) com o script comentado.
+</div>
+
+<h2>1. Enunciados dos Exercícios</h2>
+
+<div class="callout callout-tip" style="text-align: justify;">
+    <strong>Exercício 1 — Recorte por faixa etária e proporção de zeros:</strong><br>
+    A partir de <code>dado_saude.csv</code>, filtre apenas os registros do período de <strong>2011 a 2021</strong> referentes à faixa etária de <strong>60 anos ou mais</strong> (<code>IDADE &gt;= 60</code>). Agregue diariamente os desfechos (<code>casos</code> e <code>MORTE</code>), una com <code>dado_ibirapuera.csv</code>, preencha os dias sem ocorrência com zero e crie as variáveis de controle temporal (<code>tempo</code> e <code>dia_semana</code>). Calcule o percentual de dias com zero registros em casos e em óbitos e avalie se há indício de excesso de zeros (critério prático &gt; 30%).
+</div>
+
+<div class="callout callout-tip" style="text-align: justify;">
+    <strong>Exercício 2 — Ajuste comparativo de modelos e análise gráfica dos resíduos:</strong><br>
+    Para a série diária de casos em idosos (60+), ajuste e compare:
+    <ul style="margin: 8px 0 4px;">
+        <li>Um <strong>GLM de Poisson</strong> e um <strong>GLM Binomial Negativa</strong> com <code>t</code>, <code>ur</code>, <code>pm25</code> e <code>dia_semana</code>;</li>
+        <li>Um <strong>GAM</strong> (<code>mgcv::gam</code>) e um <strong>GAMLSS</strong> (<code>gamlss::gamlss</code> com família <code>NBI</code>) incorporando o controle suave de sazonalidade/tendência no tempo (<code>s(tempo)</code> e <code>pb(tempo)</code>) e mantendo as exposições ambientais na forma linear.</li>
+    </ul>
+    Compare os modelos pelo <strong>AIC</strong> e produza os gráficos de resíduos verificando se os pontos se distribuem aleatoriamente em torno de zero entre <code>-2</code> e <code>2</code>.
+</div>
+
+<div class="callout callout-tip" style="text-align: justify;">
+    <strong>Exercício 3 — Cálculo e interpretação do Risco Relativo (RR) para incrementos ambientais:</strong><br>
+    A partir dos coeficientes (<code>β</code>) e erros padrão do modelo final ajustado, calcule o <strong>Risco Relativo (RR = exp(β·x))</strong>, o <strong>intervalo de confiança de 95%</strong> e a <strong>variação percentual</strong> para:
+    <ul style="margin: 8px 0 4px;">
+        <li>Um aumento de <strong>+10 µg/m³</strong> na concentração de <code>pm25</code>;</li>
+        <li>Um aumento de <strong>+5 °C</strong> na temperatura (<code>t</code>);</li>
+        <li>Um aumento de <strong>+10 %</strong> na umidade relativa (<code>ur</code>).</li>
+    </ul>
+    Interprete quais variáveis representam fator de risco (<code>RR &gt; 1</code>), proteção (<code>RR &lt; 1</code>) ou ausência de associação estatisticamente significativa ao nível de 5% (IC 95% contendo o valor 1).
+</div>
+
+<h2>2. Resolução Comentada e Script em R (Gabarito)</h2>
+
+<details style="margin: 1.25rem 0; border: 1px solid rgba(148, 163, 184, 0.45); border-radius: 10px; padding: 14px 18px; background: rgba(16, 185, 129, 0.05);">
+    <summary style="cursor: pointer; font-weight: 700;">Clique aqui para abrir o script completo de resolução (Exercícios 1, 2 e 3)</summary>
+    <pre style="margin-top: 14px;"><code># ==============================================================================
+# GABARITO COMPLETO — EXERCÍCIOS PRÁTICOS (MÓDULO 06 • SÉRIE 2011–2021)
+# ==============================================================================
+rm(list = ls())
+
+library(dplyr)
+library(lubridate)
+library(tidyr)
+library(MASS)
+library(mgcv)
+library(gamlss)
+library(bbmle)
+
+pasta &lt;- "C:/Users/iara_/Desktop/pos-doc/curso_dados"
+
+saude &lt;- read.table(
+  file.path(pasta, "dado_saude.csv"),
+  header = TRUE, sep = ",", fileEncoding = "UTF-8", stringsAsFactors = FALSE
+)
+
+amb &lt;- read.table(
+  file.path(pasta, "dado_ibirapuera.csv"),
+  header = TRUE, sep = ",", fileEncoding = "UTF-8", stringsAsFactors = FALSE
+)
+
+# ==============================================================================
+# EXERCÍCIO 1: Recorte etário (60+ anos), série 2011–2021 e checagem de zeros
+# ==============================================================================
+saude_60mais &lt;- saude %&gt;%
+  mutate(data = as.Date(data)) %&gt;%
+  filter(
+    data &gt;= as.Date("2011-01-01") &amp; data &lt;= as.Date("2021-12-31"),
+    IDADE &gt;= 60
+  ) %&gt;%
+  group_by(data) %&gt;%
+  summarise(
+    casos_60 = sum(casos, na.rm = TRUE),
+    obitos_60 = sum(MORTE, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+dados_60 &lt;- amb %&gt;%
+  mutate(data = as.Date(data)) %&gt;%
+  filter(data &gt;= as.Date("2011-01-01") &amp; data &lt;= as.Date("2021-12-31")) %&gt;%
+  left_join(saude_60mais, by = "data") %&gt;%
+  mutate(
+    casos_60 = ifelse(is.na(casos_60), 0L, casos_60),
+    obitos_60 = ifelse(is.na(obitos_60), 0L, obitos_60),
+    tempo = as.numeric(data - min(data)) + 1,
+    dia_semana = factor(
+      wday(data), levels = 1:7,
+      labels = c("Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab")
+    )
+  ) %&gt;%
+  # Garantir a mesma amostra completa (sem NAs) para comparacao justa entre modelos
+  drop_na(t, ur, pm25) %&gt;%
+  arrange(data)
+
+cat("--- EXERCÍCIO 1: PROPORÇÃO DE ZEROS (60+ ANOS) ---\n")
+cat("Total de dias validos:", nrow(dados_60), "\n")
+cat("Zeros em casos (60+):", round(mean(dados_60$casos_60 == 0) * 100, 1), "%\n")
+cat("Zeros em obitos (60+):", round(mean(dados_60$obitos_60 == 0) * 100, 1), "%\n\n")
+
+# ==============================================================================
+# EXERCÍCIO 2: Ajuste dos modelos, AIC e análise gráfica dos resíduos
+# ==============================================================================
+# 2.1 GLM Poisson
+mod_pois_60 &lt;- glm(
+  casos_60 ~ t + ur + pm25 + dia_semana,
+  family = poisson(link = "log"),
+  data = dados_60
+)
+
+# 2.2 GLM Binomial Negativa
+mod_nb_60 &lt;- glm.nb(
+  casos_60 ~ t + ur + pm25 + dia_semana,
+  data = dados_60
+)
+
+# 2.3 GAM Binomial Negativa com spline penalizado no tempo (~7 gl/ano * 11 anos = 78)
+mod_gam_60 &lt;- gam(
+  casos_60 ~ t + ur + pm25 + dia_semana + s(tempo, k = 78, bs = "cr"),
+  family = nb(),
+  data = dados_60,
+  method = "REML"
+)
+
+# 2.4 GAMLSS Binomial Negativa (NBI) com pb(tempo)
+mod_gamlss_60 &lt;- gamlss(
+  casos_60 ~ t + ur + pm25 + dia_semana + pb(tempo),
+  family = NBI,
+  data = dados_60,
+  trace = FALSE
+)
+
+cat("--- EXERCÍCIO 2: COMPARAÇÃO POR AIC ---\n")
+cat("AIC GLM Poisson:", round(AIC(mod_pois_60), 2), "\n")
+cat("AIC GLM Binomial Negativa:", round(AIC(mod_nb_60), 2), "\n")
+cat("AIC GAM (NB + s(tempo)):", round(AIC(mod_gam_60), 2), "\n")
+cat("AIC GAMLSS (NBI + pb(tempo)):", round(AIC(mod_gamlss_60), 2), "\n\n")
+
+# Comparacao grafica dos residuos entre modelos
+par(mfrow = c(2, 2))
+
+plot(fitted(mod_pois_60), residuals(mod_pois_60, type = "deviance"),
+     main = "1. GLM Poisson (Deviance)", xlab = "Ajustados", ylab = "Residuos",
+     pch = 16, col = rgb(0, 0, 0, 0.3))
+abline(h = c(-2, 0, 2), col = c("red", "blue", "red"), lty = c(2, 1, 2))
+
+plot(fitted(mod_nb_60), residuals(mod_nb_60, type = "deviance"),
+     main = "2. GLM Bin. Negativa (Deviance)", xlab = "Ajustados", ylab = "Residuos",
+     pch = 16, col = rgb(0, 0, 0, 0.3))
+abline(h = c(-2, 0, 2), col = c("red", "blue", "red"), lty = c(2, 1, 2))
+
+plot(fitted(mod_gam_60), residuals(mod_gam_60, type = "deviance"),
+     main = "3. GAM NB + s(tempo)", xlab = "Ajustados", ylab = "Residuos",
+     pch = 16, col = rgb(0, 0, 0, 0.3))
+abline(h = c(-2, 0, 2), col = c("red", "blue", "red"), lty = c(2, 1, 2))
+
+plot(fitted(mod_gamlss_60), residuals(mod_gamlss_60),
+     main = "4. GAMLSS NBI + pb(tempo)", xlab = "Ajustados", ylab = "Residuos Quantilicos",
+     pch = 16, col = rgb(0, 0, 0, 0.3))
+abline(h = c(-2, 0, 2), col = c("red", "blue", "red"), lty = c(2, 1, 2))
+
+par(mfrow = c(1, 1))
+
+# ==============================================================================
+# EXERCÍCIO 3: Cálculo do Risco Relativo (RR) e IC 95% a partir dos betas
+# ==============================================================================
+sum_final &lt;- summary(mod_gamlss_60)
+
+vars_amb &lt;- c("pm25", "t", "ur")
+inc      &lt;- c(pm25 = 10, t = 5, ur = 10)
+rotulos  &lt;- c("+10 µg/m³ (PM2,5)", "+5 °C (Temperatura)", "+10 % (Umidade Relativa)")
+
+beta_est &lt;- sum_final[vars_amb, "Estimate"]
+ep_est   &lt;- sum_final[vars_amb, "Std. Error"]
+
+rr_est   &lt;- exp(beta_est * inc)
+ic_inf   &lt;- exp((beta_est - 1.96 * ep_est) * inc)
+ic_sup   &lt;- exp((beta_est + 1.96 * ep_est) * inc)
+var_perc &lt;- (rr_est - 1) * 100
+
+interpretacao &lt;- ifelse(
+  ic_inf &gt; 1, "Risco significativo (p &lt; 0,05)",
+  ifelse(ic_sup &lt; 1, "Protecao significativa (p &lt; 0,05)", "Nao significativo (IC inclui 1)")
+)
+
+resultado_rr &lt;- data.frame(
+  Exposicao = rotulos,
+  Beta = round(beta_est, 5),
+  RR = round(rr_est, 4),
+  IC_inf_95 = round(ic_inf, 4),
+  IC_sup_95 = round(ic_sup, 4),
+  Variacao_Perc = round(var_perc, 2),
+  Conclusao = interpretacao
+)
+
+cat("--- EXERCÍCIO 3: RISCO RELATIVO PARA INCREMENTOS AMBIENTAIS ---\n")
+print(resultado_rr, row.names = FALSE)
+</code></pre>
+</details>
+
+<div class="lesson-footer">
+    <a href="index.html?page=lesson6_2">← Anterior: 6.2. Projeto prático - dia 2</a>
+    <a href="index.html?page=cronograma">Voltar ao Cronograma →</a>
+</div>
