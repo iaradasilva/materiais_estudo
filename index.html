@@ -3,30 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Material de Estudo - Capacitação Acadêmica</title>
+    <title>Guia Prático WRF-CMAQ - Modelagem da Qualidade do Ar</title>
     <link rel="stylesheet" href="styles.css">
     <style>
-        .team-info-header {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 6px;
-        }
-        .team-avatar {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 2px solid var(--accent-green, #10B981);
-        }
-
         .portal-grid-courses {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(2, 1fr);
             gap: 16px;
             margin-top: 25px;
         }
-
         .portal-card-item {
             background-color: var(--bg-card);
             border: 1px solid var(--border-color);
@@ -42,20 +27,8 @@
             transform: translateY(-4px);
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
         }
-
-        .portal-card-item h3 {
-            margin: 10px 0 8px 0;
-            font-size: 1.1rem;
-            line-height: 1.3;
-        }
-
-        .portal-card-item p {
-            font-size: 0.88rem;
-            line-height: 1.45;
-            margin-bottom: 15px;
-            color: var(--text-secondary);
-        }
-
+        .portal-card-item h3 { margin: 10px 0 8px 0; font-size: 1.1rem; }
+        .portal-card-item p { font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 15px; }
         .btn-card-access {
             display: inline-block;
             text-align: center;
@@ -66,50 +39,41 @@
             padding: 8px 12px;
             border-radius: 5px;
             text-decoration: none;
-            transition: opacity 0.2s;
         }
-        .btn-card-access:hover {
-            opacity: 0.9;
-        }
-
-        @media (max-width: 900px) {
-            .portal-grid-courses {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-        @media (max-width: 600px) {
-            .portal-grid-courses {
-                grid-template-columns: 1fr;
-            }
+        @media (max-width: 700px) {
+            .portal-grid-courses { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
 
-    <!-- Bar de Navegação Superior -->
     <header class="navbar">
         <div class="nav-container">
-            <a href="index.html" class="logo">📚 <span>Material de Estudo</span></a>
+            <a href="index.html" class="logo">🌍 <span>Guia WRF-CMAQ</span></a>
             <ul class="nav-links">
-                <li><a href="index.html" class="active">Página Inicial</a></li>
+                <li><a href="index.html" class="active">Início</a></li>
+                <li><a href="modulos/02-instalacao.html">Instalação</a></li>
+                <li><a href="modulos/05-quimica.html">Química</a></li>
                 <li><button id="theme-toggle" class="theme-btn" onclick="toggleTheme()">☀️ Modo Claro</button></li>
             </ul>
         </div>
     </header>
 
-    <!-- Estrutura Principal -->
     <div class="course-layout">
-        
-        <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-section">
-                <div class="sidebar-title">PORTAL</div>
+                <div class="sidebar-title">MÓDULOS DO GUIA</div>
                 <ul class="sidebar-menu">
-                    <li><a href="index.html" class="active">Início</a></li>
+                    <li><a href="index.html" class="active">Visão Geral</a></li>
+                    <li><a href="modulos/01-arquitetura.html">1. Arquitetura WRF-CMAQ</a></li>
+                    <li><a href="modulos/02-instalacao.html">2. Instalação e Bibliotecas</a></li>
+                    <li><a href="modulos/03-meteorologia.html">3. Meteorologia (WRF e MCIP)</a></li>
+                    <li><a href="modulos/04-emissoes.html">4. Emissões e Condições de Contorno</a></li>
+                    <li><a href="modulos/05-quimica.html">5. Química e Aerossóis</a></li>
+                    <li><a href="modulos/06-execucao-analise.html">6. Execução CCTM e Pós-processamento</a></li>
                 </ul>
             </div>
 
-            <!-- Docência e Coordenação (FORMATADO PADRÃO) -->
             <div class="sidebar-section">
                 <div class="sidebar-title">CRIAÇÃO</div>
                 <div class="team-container">
@@ -128,59 +92,77 @@
             </div>
         </aside>
 
-        <!-- Área Principal -->
         <main class="content-area">
             <div class="card-container">
-                <span class="badge badge-green">REPOSITÓRIO • MATERIAL DE APOIO ACADÊMICO</span>
-                <h1>Plataforma de Materiais de Estudo</h1>
-                <p>Boas-vindas! Este portal reúne guias práticos, tutoriais e materiais abertos desenvolvidos para apoiar estudantes e pesquisadores na escrita científica, análise estatística e ferramentas computacionais.</p>
-                
-                <div class="callout callout-tip">
-                    💡 <strong>Como utilizar:</strong> Escolha abaixo o material de estudo de seu interesse para acessar os módulos explicativos, códigos-fonte, exemplos e orientações passo a passo.
+                <span class="badge badge-green">MODELAGEM ATMOSFÉRICA • QUALIDADE DO AR</span>
+                <h1>Guia Prático de Modelagem WRF-CMAQ</h1>
+                <p>Material técnico passo a passo para configuração, compilação, parametrização química e análise de simulações acopladas de meteorologia e transporte químico.</p>
+
+                <div class="callout callout-info">
+                    ⚙️ <strong>Fluxo de trabalho:</strong> O sistema opera em etapas sequenciais: pré-processamento meteorológico (WPS/WRF), interface de acoplamento (MCIP), processamento de emissões (SMOKE/MEGAN) e transporte químico (CCTM).
                 </div>
 
-                <h2>Materiais disponíveis</h2>
+                <h2>Módulos Disponíveis</h2>
 
                 <div class="portal-grid-courses">
-                    
-                    <!-- CARTÃO 1: LATEX -->
                     <div class="portal-card-item">
                         <div>
-                            <span class="badge badge-green">DISPONÍVEL</span>
-                            <h3>📄 Editoração Científica em LaTeX</h3>
-                            <p>Guia completo para estruturação de artigos, fórmulas matemáticas, tabelas e bibliografias no Overleaf.</p>
+                            <span class="badge badge-green">MÓDULO 01</span>
+                            <h3>🏗️ Arquitetura do Sistema</h3>
+                            <p>Entenda o acoplamento offline vs. online (two-way) e o fluxo de arquivos entre WRF, MCIP e CMAQ.</p>
                         </div>
-                        <a href="latex/index.html" class="btn-card-access">Acessar Guia &rarr;</a>
+                        <a href="modulos/01-arquitetura.html" class="btn-card-access">Acessar Módulo &rarr;</a>
                     </div>
 
-                    <!-- CARTÃO 2: ANÁLISE DE DADOS EM SAÚDE -->
                     <div class="portal-card-item">
                         <div>
-                            <span class="badge badge-green">DISPONÍVEL</span>
-                            <h3>🏥 Análise de Dados em Saúde</h3>
-                            <p>Material sobre processamento de dados epidemiológicos, indicadores de saúde e relatórios biomédicos.</p>
+                            <span class="badge badge-green">MÓDULO 02</span>
+                            <h3>💻 Instalação e Compilação</h3>
+                            <p>Configuração de compiladores (GCC/Intel), NetCDF-C/Fortran, OpenMPI, I/O API e compilação do CMAQ.</p>
                         </div>
-                        <a href="dados/index.html" class="btn-card-access">Acessar Guia &rarr;</a>
+                        <a href="modulos/02-instalacao.html" class="btn-card-access">Acessar Módulo &rarr;</a>
                     </div>
 
-                    <!-- CARTÃO 3: INTRODUÇÃO AO R -->
                     <div class="portal-card-item">
                         <div>
-                            <span class="badge badge-green">DISPONÍVEL</span>
-                            <h3>📊 Introdução ao R</h3>
-                            <p>Introdução à linguagem R para análise estatística descritiva, manipulação de dados e gráficos com ggplot2.</p>
+                            <span class="badge badge-green">MÓDULO 03</span>
+                            <h3>🌦️ Meteorologia e MCIP</h3>
+                            <p>Parametrizações físicas do WRF para qualidade do ar (PBL, radiação, microfísica) e conversão via MCIP.</p>
                         </div>
-                        <a href="r/index.html" class="btn-card-access">Acessar Guia &rarr;</a>
+                        <a href="modulos/03-meteorologia.html" class="btn-card-access">Acessar Módulo &rarr;</a>
                     </div>
 
+                    <div class="portal-card-item">
+                        <div>
+                            <span class="badge badge-green">MÓDULO 04</span>
+                            <h3>🏭 Emissões e Contorno</h3>
+                            <p>Preparação de inventários antrópicos (SMOKE), emissões biogênicas (MEGAN) e arquivos ICON/BCON.</p>
+                        </div>
+                        <a href="modulos/04-emissoes.html" class="btn-card-access">Acessar Módulo &rarr;</a>
+                    </div>
+
+                    <div class="portal-card-item">
+                        <div>
+                            <span class="badge badge-green">MÓDULO 05</span>
+                            <h3>🧪 Mecanismos Químicos</h3>
+                            <p>Escolha de mecanismos de fase gasosa (CB6r5, SAPRC07), módulos de aerossóis (AERO7) e fotólise.</p>
+                        </div>
+                        <a href="modulos/05-quimica.html" class="btn-card-access">Acessar Módulo &rarr;</a>
+                    </div>
+
+                    <div class="portal-card-item">
+                        <div>
+                            <span class="badge badge-green">MÓDULO 06</span>
+                            <h3>📊 Execução e Pós-processamento</h3>
+                            <p>Configuração do <code>run_cctm.csh</code>, diagnóstico de erros e visualização com VERDI, R e Python.</p>
+                        </div>
+                        <a href="modulos/06-execucao-analise.html" class="btn-card-access">Acessar Módulo &rarr;</a>
+                    </div>
                 </div>
-
             </div>
         </main>
-
     </div>
 
-    <!-- Script de Tema Global -->
     <script src="script.js"></script>
 </body>
 </html>
