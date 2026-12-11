@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo 05: Química e Aerossóis - Guia WRF-CMAQ</title>
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">🌍 <span>Guia WRF-CMAQ</span></a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Início</a></li>
+                <li><button id="theme-toggle" class="theme-btn" onclick="toggleTheme()">☀️ Modo Claro</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <div class="course-layout">
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-title">MÓDULOS DO GUIA</div>
+                <ul class="sidebar-menu">
+                    <li><a href="../index.html">Visão Geral</a></li>
+                    <li><a href="01-arquitetura.html">1. Arquitetura WRF-CMAQ</a></li>
+                    <li><a href="02-instalacao.html">2. Instalação e Bibliotecas</a></li>
+                    <li><a href="03-meteorologia.html">3. Meteorologia (WRF e MCIP)</a></li>
+                    <li><a href="04-emissoes.html">4. Emissões e Condições de Contorno</a></li>
+                    <li><a href="05-quimica.html" class="active">5. Química e Aerossóis</a></li>
+                    <li><a href="06-execucao-analise.html">6. Execução CCTM e Pós-processamento</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <main class="content-area">
+            <div class="card-container">
+                <span class="badge badge-green">MÓDULO 05 • QUÍMICA ATMOSFÉRICA</span>
+                <h1>Mecanismos Químicos e Aerossóis no CMAQ</h1>
+                <p>No CMAQ, a definição do mecanismo químico ocorre tanto na etapa de <strong>compilação</strong> (via script <code>bldit_cctm.csh</code>) quanto na compatibilidade com as espécies químicas fornecidas pelos arquivos de emissão.</p>
+
+                <h2>1. Mecanismos de Fase Gasosa</h2>
+                <ul>
+                    <li><strong>CB6 (Carbon Bond 6 - ex.: <code>cb6r5_ae7_aq</code>):</strong> Baseado no agrupamento de ligações de carbono. Amplamente utilizado em estudos regulatórios e simulações de ozônio troposférico ($O_3$) e poluentes urbanos.</li>
+                    <li><strong>SAPRC07 (ex.: <code>saprc07tic_ae7i_aq</code>):</strong> Maior detalhamento de Compostos Orgânicos Voláteis (COVs) e formação de Aerossóis Orgânicos Secundários (SOA), porém com maior custo computacional.</li>
+                    <li><strong>RACM2:</strong> Mecanismo regional com representação explícita de diversas espécies orgânicas.</li>
+                </ul>
+
+                <h2>2. Módulos de Aerossóis e Química Aquosa</h2>
+                <p>Os nomes dos mecanismos no CMAQ seguem o padrão <code>[gas]_[aerossol]_[aquosa]</code>:</p>
+                <ul>
+                    <li><strong>AERO7 (<code>ae7</code>):</strong> Representa a distribuição de tamanho por três modas log-normais (Aitken, Acumulação e Grossa) e inclui formação avançada de SOA a partir de emissões biogênicas e antrópicas.</li>
+                    <li><strong>AQ (<code>aq</code>):</strong> Química em nuvens e deposição úmida (oxidação de $SO_2$ em fase aquosa).</li>
+                </ul>
+
+                <div class="callout callout-info">
+                    🧪 <strong>Consistência de Espécies:</strong> O mecanismo escolhido no <code>bldit_cctm.csh</code> deve corresponder exatamente ao perfil de especiação química usado no processamento das emissões (SMOKE) e nas condições de contorno (BCON/ICON).
+                </div>
+
+                <h2>3. Configurando o Mecanismo na Compilação</h2>
+                <p>No arquivo <code>CCTM/scripts/bldit_cctm.csh</code>, defina a variável <code>Mechanism</code> antes de compilar:</p>
+
+<pre><code># Exemplo de configuração no bldit_cctm.csh
+set Mechanism = cb6r5_ae7_aq        #> Mecanismo químico
+set Tracer    = trac0               #> Sem traçadores inertes adicionais</code></pre>
+
+                <div class="lesson-footer">
+                    <a href="04-emissoes.html">&larr; Anterior: Emissões e Contorno</a>
+                    <a href="06-execucao-analise.html">Próximo: Execução CCTM &rarr;</a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../script.js"></script>
+</body>
+</html>
