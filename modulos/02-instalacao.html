@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo 02: Instalação e Bibliotecas - Guia WRF-CMAQ</title>
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="../index.html" class="logo">🌍 <span>Guia WRF-CMAQ</span></a>
+            <ul class="nav-links">
+                <li><a href="../index.html">Início</a></li>
+                <li><button id="theme-toggle" class="theme-btn" onclick="toggleTheme()">☀️ Modo Claro</button></li>
+            </ul>
+        </div>
+    </header>
+
+    <div class="course-layout">
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-title">MÓDULOS DO GUIA</div>
+                <ul class="sidebar-menu">
+                    <li><a href="../index.html">Visão Geral</a></li>
+                    <li><a href="01-arquitetura.html">1. Arquitetura WRF-CMAQ</a></li>
+                    <li><a href="02-instalacao.html" class="active">2. Instalação e Bibliotecas</a></li>
+                    <li><a href="03-meteorologia.html">3. Meteorologia (WRF e MCIP)</a></li>
+                    <li><a href="04-emissoes.html">4. Emissões e Condições de Contorno</a></li>
+                    <li><a href="05-quimica.html">5. Química e Aerossóis</a></li>
+                    <li><a href="06-execucao-analise.html">6. Execução CCTM e Pós-processamento</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <main class="content-area">
+            <div class="card-container">
+                <span class="badge badge-green">MÓDULO 02 • AMBIENTE COMPUTACIONAL</span>
+                <h1>Instalação de Dependências e Compilação</h1>
+                <p>A compilação bem-sucedida do CMAQ exige que todas as bibliotecas científicas sejam compiladas com exatamente o mesmo conjunto de compiladores (ex.: <code>gcc</code>, <code>gfortran</code> e <code>g++</code>).</p>
+
+                <h2>1. Ordem de Compilação das Bibliotecas</h2>
+                <ul>
+                    <li><strong>Compiladores e MPI:</strong> GCC/GFortran + OpenMPI (ou MPICH).</li>
+                    <li><strong>HDF5 & NetCDF:</strong> NetCDF-C (com suporte a HDF5) seguido do NetCDF-Fortran.</li>
+                    <li><strong>I/O API (v3.2):</strong> Biblioteca obrigatória para leitura e escrita de grades do CMAQ e MCIP.</li>
+                </ul>
+
+                <div class="callout callout-tip">
+                    💡 <strong>Dica de ouro:</strong> Ao compilar o <code>ioapi-3.2</code>, certifique-se de ativar a flag <code>-DIOAPI_NCF4=1</code> caso seu NetCDF-C tenha sido compilado com suporte a NetCDF4/HDF5, e adicione <code>-fallow-argument-mismatch</code> se estiver usando <code>gfortran >= 10</code>.
+                </div>
+
+                <h2>2. Variáveis de Ambiente (<code>.bashrc</code>)</h2>
+                <p>Defina os caminhos das bibliotecas antes de iniciar a compilação do código-fonte do CMAQ:</p>
+
+<pre><code>export DIR_LIBS=/opt/wrf-cmaq/libs
+export CC=gcc
+export CXX=g++
+export FC=gfortran
+export F77=gfortran
+
+export NETCDF=$DIR_LIBS/netcdf
+export IOAPI=$DIR_LIBS/ioapi-3.2
+export PATH=$NETCDF/bin:$DIR_LIBS/openmpi/bin:$PATH
+export LD_LIBRARY_PATH=$NETCDF/lib:$IOAPI/Linux2_x86_64gfort:$LD_LIBRARY_PATH</code></pre>
+
+                <h2>3. Clonando e Configurando o CMAQ</h2>
+                <p>Baixe o repositório oficial da US EPA e configure o arquivo <code>bldit_project.csh</code>:</p>
+
+<pre><code>git clone -b main https://github.com/USEPA/CMAQ.git CMAQ_REPO
+cd CMAQ_REPO
+# Edite o diretório de trabalho no bldit_project.csh e execute:
+./bldit_project.csh</code></pre>
+
+                <p>Em seguida, ajuste os caminhos do <code>IOAPI</code>, <code>NETCDF</code> e <code>MPI</code> no arquivo <code>config_cmaq.csh</code> e teste a compilação com <code>./config_cmaq.csh gcc</code>.</p>
+
+                <div class="lesson-footer">
+                    <a href="01-arquitetura.html">&larr; Anterior: Arquitetura</a>
+                    <a href="03-meteorologia.html">Próximo: Meteorologia e MCIP &rarr;</a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../script.js"></script>
+</body>
+</html>
